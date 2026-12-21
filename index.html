@@ -195,10 +195,10 @@ const addD=(s,n)=>{const d=pdt(s);d.setDate(d.getDate()+n);return ymd(d)};
 const addM=(s,n)=>{const d=pdt(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)};
 const diffDays=(a,b)=>Math.round((pdt(b)-pdt(a))/864e5)+1;
 /* 一筆明細：[日期,班別,機台,大類,中類,品牌,商品,國別,時段,數量,金額,牌價金額,單號] */
-const I={d:0,sh:1,st:2,c:3,m:4,b:5,p:6,n:7,h:8,q:9,a:10,l:11,o:12};
+const I={d:0,sh:1,st:2,c:3,m:4,b:5,p:6,n:7,h:8,q:9,a:10,l:11,o:12,s:13};
 function decodeSeed(s){
   const D=s.dict,ds=s.dates;
-  return s.lines.map(r=>[ds[r[0]],D.shift[r[1]],D.stn[r[2]],D.cat[r[3]],D.mid[r[4]],D.brand[r[5]],D.prod[r[6]],D.country[r[7]],r[8],r[9],r[10],r[11],D.oid[r[12]]]);
+  return s.lines.map(r=>[ds[r[0]],D.shift[r[1]],D.stn[r[2]],D.cat[r[3]],D.mid[r[4]],D.brand[r[5]],D.prod[r[6]],D.country[r[7]],r[8],r[9],r[10],r[11],D.oid[r[12]],D.series?(D.series[r[13]]||''):'']);
 }
 function maxDate(L){let m='';for(const r of L)if(r[0]>m)m=r[0];return m}
 function periods(R){
@@ -254,10 +254,11 @@ function pill(v,ref,tol,sm){const c=!isFinite(v)?'warn':v>=ref?'ok':v>=ref*tol?'
 
 /* ---------- 狀態與儲存 ---------- */
 const TABS=[['home','總覽','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],['shift','班別','M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2'],['item','商品','M6 20V10M12 20V4M18 20v-7'],['time','時段','M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2'],['admin','後台','M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 100 4 2 2 0 000-4zM8 15a2 2 0 100 4 2 2 0 000-4z']];
-const TITLES={home:['SF C4店 業績總覽',''],shift:['班別業績','選日班或夜班，看目標、同期比較、大類與 TOP5'],item:['商品排行','商品、品牌、中類與大類排行'],time:['時段與旅客','每日走勢、各時段占比與旅客國別'],admin:['後台管理','匯入銷售明細、設定每月目標']};
+const TITLES={home:['SF C4店 業績總覽',''],shift:['班別業績','選日班或夜班，看目標、同期比較、大類與 TOP5'],item:['商品排行','大類、中類、系列、品牌、商品排行，可逐層往下看'],time:['時段與旅客','每日走勢、各時段占比與旅客國別'],admin:['後台管理','匯入銷售明細、設定每月目標']};
 const S={tab:'home',L:[],sources:[],settings:null,ui:{dim:'c',metric:'a',shift:''},persist:true,pending:[],pend:{},msg:''};
-const defTargets=()=>({'2026-11':{total:20500000,c:{'07':800000,'08':7380000,'09':12320000,'10':0}}});
-const defSettings=()=>({tgSeed:1,targets:defTargets(),contest:{name:'菸三組 11 月商品經營王',start:'2026-11-09',end:'2026-11-22',items:[{h:'日班',p:'RS 21Y 1L',t:0},{h:'日班',p:'HSY VSOP (2023) 1L',t:0},{h:'夜班',p:'RS 21Y 1L',t:0},{h:'夜班',p:'KVL獨奏VINHO葡萄桶原酒1L',t:0}]}});
+const defTargets=()=>({'2026-11':{total:20500000,c:{'07':800000,'08':7380000,'09':12320000,'10':0}},'2026-12':{'日班':12200000}});
+function tgSeed2(st){if(!st)return;st.targets=st.targets||{};if(!st.tgSeed2){st.tgSeed2=1;const o=st.targets['2026-12']=st.targets['2026-12']||{};if(!o['日班'])o['日班']=12200000}}
+const defSettings=()=>({tgSeed:1,tgSeed2:1,targets:defTargets(),contest:{name:'菸三組 11 月商品經營王',start:'2026-11-09',end:'2026-11-22',items:[{h:'日班',p:'RS 21Y 1L',t:0},{h:'日班',p:'HSY VSOP (2023) 1L',t:0},{h:'夜班',p:'RS 21Y 1L',t:0},{h:'夜班',p:'KVL獨奏VINHO葡萄桶原酒1L',t:0}]}});
 function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('yanjiu-tracker',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)})}
 async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
@@ -281,9 +282,9 @@ function periodCard(P){
 }
 /* ---------- 目標進度（每日達成／剩餘天數／每日還需） ---------- */
 const sgn=v=>(v>0?'+':v<0?'−':'')+n0(Math.abs(v));
-function goalCard(L,P){
-  const tg=target(P.ym);
-  if(!(tg>0))return h('div',{class:'card pc gl'},h('h2',{class:'glh'},'目標進度'),h('div',{class:'hint'},'這個月還沒有設定店目標。'),h('button',{class:'chip',onclick:()=>go('admin')},'到後台設定目標'));
+function goalCard(L,P,only){
+  const tg=target(P.ym,only),ttl=only?(only==='日班'?'早班（日班）':only)+'目標進度':'目標進度';
+  if(!(tg>0))return h('div',{class:'card pc gl'},h('h2',{class:'glh'},ttl),h('div',{class:'hint'},only?'這個月還沒有設定'+only+'目標。':'這個月還沒有設定整店目標（日班、夜班目標要兩個都填才會自動加總）。'),h('button',{class:'chip',onclick:()=>go('admin')},'到後台設定目標'));
   const by=new Map();
   for(const r of L){if(r[0]<P.first||r[0]>P.R)continue;let e=by.get(r[I.sh]);if(!e){e=new Map();by.set(r[I.sh],e)}e.set(r[0],(e.get(r[0])||0)+r[I.a])}
   const dayOf=(sh,d)=>{let s=0;for(const [k,e] of by){if(sh&&k!==sh)continue;s+=e.get(d)||0}return s};
@@ -291,28 +292,28 @@ function goalCard(L,P){
   const left=P.dim-P.day;
   const calc=(t,sh)=>{const c=sumTo(sh),std=t/P.dim,exp=std*P.day,today=dayOf(sh,P.R),gap=c-exp,rest=Math.max(t-c,0),need=left>0?rest/left:NaN;
     return{t,c,std,exp,today,tdiff:today-std,gap,rest,need,rate:c/t}};
-  const a=calc(tg,null),behind=a.gap<0,hit=a.c>=tg;
+  const a=calc(tg,only||null),behind=a.gap<0,hit=a.c>=tg;
   const tm=h('div',{class:'gbar','aria-hidden':'true'},h('i',{class:behind?'b':'o',style:'width:'+Math.min(a.rate,1)*100+'%'}),h('u',{style:'left:'+Math.min(P.prog,1)*100+'%'}));
   const cell=(l,v,e,cls)=>h('div',null,h('small',null,l),h('b',{class:cls||''},v),e?h('em',null,e):null);
   const nextD=left>0?md(addD(P.R,1)):'';
   const status=hit?h('div',{class:'gst gok'},'本月目標已達成'):h('div',{class:'gst '+(behind?'gbad':'gok')},behind?'目前落後 '+n0(-a.gap):'目前超前 '+n0(a.gap),h('small',null,'與時間進度比（'+P.day+'/'+P.dim+' 天，應達 '+n0(a.exp)+'）'));
-  const shifts=SH.map(s=>({s,t:target(P.ym,s)})).filter(x=>x.t>0).map(x=>({s:x.s,...calc(x.t,x.s)}));
+  const shifts=only?[]:SH.map(s=>({s,t:target(P.ym,s)})).filter(x=>x.t>0).map(x=>({s:x.s,...calc(x.t,x.s)}));
   const shTable=shifts.length?h('div',{class:'tw'},h('table',{class:'gtb'},h('thead',null,h('tr',null,['班別','還差','每日還需','今日差'].map(x=>h('th',null,x)))),
     h('tbody',null,shifts.map(x=>h('tr',null,h('td',null,x.s),h('td',null,x.rest>0?n0(x.rest):'達標'),h('td',null,x.rest>0&&isFinite(x.need)?n0(x.need):'—'),h('td',{class:x.tdiff<0?'neg':'pos'},sgn(x.tdiff))))))):null;
   /* 逐日表 */
   const rows=[];let cum=0;
-  for(let d=P.first;d<=P.R;d=addD(d,1)){const v=dayOf(null,d);cum+=v;const k=pdt(d),dd=a.std,cg=cum-dd*(+d.slice(8));
-    rows.push(h('tr',{class:d===P.R?'tdy':''},h('td',null,md(d)+' '+'日一二三四五六'[k.getDay()]),h('td',null,n0(v)),h('td',{class:v<dd?'neg':'pos'},sgn(v-dd)),h('td',{class:cg<0?'neg':'pos'},sgn(cg))))}
-  const daily=h('details',{class:'det'},h('summary',null,'逐日達成表（每日標準 '+n0(a.std)+'）'),
-    h('div',{class:'tw'},h('table',{class:'gtb'},h('thead',null,h('tr',null,['日期','當日業績','比標準','累計差'].map(x=>h('th',null,x)))),h('tbody',null,rows.reverse()))),
-    h('div',{class:'hint'},'每日標準＝月目標 ÷ '+P.dim+' 天。累計差＝累計業績 − 每日標準 × 已過天數。'));
+  for(let d=P.first;d<=P.R;d=addD(d,1)){const v=dayOf(only||null,d);cum+=v;const k=pdt(d),dd=a.std,cg=cum-dd*(+d.slice(8));
+    rows.push(h('tr',{class:d===P.R?'tdy':''},h('td',null,md(d)+' '+'日一二三四五六'[k.getDay()]),h('td',null,n0(v)),h('td',{class:v<dd?'neg':'pos'},dd>0?Math.round(v/dd*100)+'%':'—'),h('td',{class:v<dd?'neg':'pos'},sgn(v-dd)),h('td',{class:cg<0?'neg':'pos'},sgn(cg))))}
+  const daily=h('details',{class:'det'},h('summary',null,'逐日達成表（每日目標 '+n0(a.std)+'）'),
+    h('div',{class:'tw'},h('table',{class:'gtb'},h('thead',null,h('tr',null,['日期','業績','達成率','當日差','累計差'].map(x=>h('th',null,x)))),h('tbody',null,rows.reverse()))),
+    h('div',{class:'hint'},'每日目標＝月目標 ÷ '+P.dim+' 天。達成率＝當日業績 ÷ 每日目標；當日差＝當日業績 − 每日目標；累計差＝累計業績 − 每日目標 × 已過天數。'));
   return h('div',{class:'card pc gl'},
-    h('div',{class:'glt'},h('h2',{class:'glh'},'目標進度'),h('span',{class:'glr'},left>0?'剩 '+left+' 天':'本月最後一天')),
+    h('div',{class:'glt'},h('h2',{class:'glh'},ttl),h('span',{class:'glr'},left>0?'剩 '+left+' 天':'本月最後一天')),
     status,tm,
-    h('div',{class:'glg'},cell('本月目標',n0(tg)),cell('已達成',n0(a.c),pc1(a.rate)),cell('還差',hit?'達標':n0(a.rest)),cell('剩餘天數',left+' 天',left>0?'到 '+md(P.ym+'-'+String(P.dim).padStart(2,'0')):'')),
+    h('div',{class:'glg'},cell(only?only+'目標':'本月目標',n0(tg)),cell('已達成',n0(a.c),pc1(a.rate)),cell('還差',hit?'達標':n0(a.rest)),cell('剩餘天數',left+' 天',left>0?'到 '+md(P.ym+'-'+String(P.dim).padStart(2,'0')):'')),
     h('div',{class:'gld'},
-      h('div',null,h('small',null,'資料日（'+md(P.R)+'）當日業績'),h('b',null,n0(a.today)),h('em',{class:a.tdiff<0?'neg':'pos'},'每日標準 '+n0(a.std)+'，'+(a.tdiff<0?'差 '+n0(-a.tdiff):'多 '+n0(a.tdiff)))),
-      h('div',null,h('small',null,left>0?nextD+' 起每天還需':'剩餘每日還需'),h('b',null,hit?'已達標':(left>0?n0(a.need):'—')),h('em',null,hit?'':(left>0&&a.std>0?'約每日標準的 '+Math.round(a.need/a.std*100)+'%':'')))),
+      h('div',null,h('small',null,'資料日（'+md(P.R)+'）'+(only?only:'')+'當日業績'),h('b',null,n0(a.today)),h('em',{class:a.tdiff<0?'neg':'pos'},'每日目標 '+n0(a.std)+'，'+(a.tdiff<0?'差 '+n0(-a.tdiff):'多 '+n0(a.tdiff)))),
+      h('div',null,h('small',null,left>0?nextD+' 起每天還需':'剩餘每日還需'),h('b',null,hit?'已達標':(left>0?n0(a.need):'—')),h('em',null,hit?'':(left>0&&a.std>0?'約每日目標的 '+Math.round(a.need/a.std*100)+'%':'')))),
     shTable?h('div',{class:'gls'},h('small',null,'日班、夜班各自'),shTable):null,
     daily);
 }
@@ -320,7 +321,7 @@ function goalCard(L,P){
 const CATS=[['07','進口食品玩具'],['08','菸'],['09','酒'],['10','國內食品']];
 const tgt=ym=>S.settings.targets[ym]||{};
 const catSum=t=>Object.values(t.c||{}).reduce((s,v)=>s+(+v||0),0);
-function target(ym,sh){const t=tgt(ym);if(sh)return +t[sh]||0;return +t.total||((+t['日班']||0)+(+t['夜班']||0))||catSum(t)}
+function target(ym,sh){const t=tgt(ym);if(sh)return +t[sh]||0;if(+t.total)return +t.total;if((+t['日班']||0)>0&&(+t['夜班']||0)>0)return (+t['日班'])+(+t['夜班']);return catSum(t)}
 const catTarget=(ym,code)=>+((tgt(ym).c||{})[code])||0;
 function kpiCard(L,P,filt,tg,lab){
   const m=multi(L,P,null,filt).get('all')||Object.fromEntries(PK.map(k=>[k,mkAgg()]));
@@ -348,7 +349,7 @@ function dimTable(L,P,keyFn,o){
   const heads=[o.label||'項目',metric==='q'?'數量':'本月','占比','比上月','比去年'];if(o.aov)heads.push('客單價');
   return h('div',{class:'card sc'},h('table',null,h('thead',null,h('tr',null,heads.map(x=>h('th',null,x)))),
     h('tbody',null,shown.map(r=>h('tr',null,
-      h('td',null,o.name?o.name(r.k):r.k),
+      h('td',null,o.pick?h('button',{class:'lnk',onclick:()=>o.pick(r.k)},o.name?o.name(r.k):r.k):(o.name?o.name(r.k):r.k)),
       h('td',null,n0(r.c)),h('td',null,pc1(tot?r.c/tot:NaN)),h('td',null,dl(ratio(r.c,r.lm))),h('td',null,dl(ratio(r.c,r.ly))),
       o.aov?h('td',null,r.ord?n0(r.amt/r.ord):'—'):null)))));
 }
@@ -418,7 +419,7 @@ function coreTable(L,P,filt,tg){
     {g:'業績'},
     {l:'業績',get:has(v=>v.a),f:n0,dl:1},
     {l:'日均業績',sub:'業績 ÷ 天數',get:has(v=>v.d),f:n0,dl:1},
-    {g:'來客與成交'},
+    {g:'成交（以交易單數計，尚未匯入旅客數）'},
     {l:'銷售筆數',get:has(v=>v.o),f:n0,dl:1},
     {l:'銷售件數',get:has(v=>v.q),f:n0,dl:1},
     {l:'客單價',sub:'業績 ÷ 筆數',get:has(v=>v.aov),f:n0},
@@ -568,7 +569,7 @@ function viewHome(L,P){
       h('em',null,'比上月同期 ',dl(ratio(c,e.lm.a))),
       stg>0?h('div',{style:'margin-top:6px'},pill(c/stg,P.prog,.95,1),h('em',null,' 達成率')):null,
       h('div',{class:'go'},'看明細 ›'));});
-  return[gaugeCard(L,P,null,tg,'店別',extra),goalCard(L,P),
+  return[gaugeCard(L,P,null,tg,'店別',extra),goalCard(L,P),target(P.ym,'日班')>0?goalCard(L,P,'日班'):null,
     h('div',{class:'sgrid'},cards),
     h('div',{class:'hint'},'資料至 '+slash(P.R)+'・'+P.day+'/'+P.dim+' 天。更詳細的數字、大類、TOP5 在「班別」分頁，依日班、夜班分開看。')];
 }
@@ -579,6 +580,7 @@ function viewShift(L,P){
   const tseg=h('div',{class:'seg ns',role:'tablist','aria-label':'排序依據'},[['a','依銷售業績'],['q','依銷售數量']].map(([k,t])=>h('button',{class:'segb',role:'tab','aria-selected':String(k===topm),onclick:()=>{S.ui.topm=k;lsSet('ui',JSON.stringify(S.ui));render(true)}},t)));
   return[seg,periodCard(P),
     kpiCard(L,P,filt,tg,sel),
+    tg>0?goalCard(L,P,sel):null,
     secN(0,'核心指標',sel,coreTable(L,P,filt,tg)),
     secN(1,'日班／夜班對照','依「組別」區分',shiftCompare(L,P)),
     secN(2,'各大類業績、目標與達成',sel+'・小字為同期增減與件數',catTable(L,P,filt,tg,sel)),
@@ -590,19 +592,32 @@ function viewShift(L,P){
     h('div',{class:'note'},'去年同期取自「綜合一組」的檔案，已排除 Hello Kitty 與 10 國內食品。若當時其他組別也賣菸酒，不在檔案內，去年同期會偏低。')];
 }
 function viewItem(L,P){
-  if(!['c','b','p'].includes(S.ui.dim))S.ui.dim='c';
-  const U=S.ui,keyOf={p:r=>r[I.p],b:r=>r[I.b],m:r=>r[I.m],c:r=>r[I.c]}[U.dim],names={p:'商品',b:'品牌',m:'中類',c:'大類'};
-  const row=(lab,grp,opts)=>h('div',{class:'ctl'},h('span',null,lab),h('div',{class:'seg ns',role:'tablist','aria-label':lab},opts.map(([val,t])=>h('button',{class:'segb',role:'tab','aria-selected':String(U[grp]===val),onclick:()=>{U[grp]=val;lsSet('ui',JSON.stringify(U));render(true)}},t))));
-  const filt=U.shift?r=>r[I.sh]===U.shift:null;
-  const cats=[...new Set(L.filter(r=>r[0]>=P.cur[0]&&r[0]<=P.cur[1]&&(!filt||filt(r))).map(r=>r[I.c]))].sort((x,y)=>(x.startsWith('07')-y.startsWith('07'))||(x<y?-1:1));
+  const DIMS=[['c','大類'],['m','中類'],['s','系列'],['b','品牌'],['p','商品']];
+  if(!DIMS.some(x=>x[0]===S.ui.dim))S.ui.dim='c';
+  const U=S.ui,NS='(無系列)',keyOf={p:r=>r[I.p],b:r=>r[I.b],m:r=>r[I.m],c:r=>r[I.c],s:r=>r[I.s]||NS}[U.dim],names=Object.fromEntries(DIMS);
+  const save=()=>{lsSet('ui',JSON.stringify(U));render(true)};
+  const row=(lab,grp,opts)=>h('div',{class:'ctl'},h('span',null,lab),h('div',{class:'seg ns',role:'tablist','aria-label':lab},opts.map(([val,t])=>h('button',{class:'segb',role:'tab','aria-selected':String(U[grp]===val),onclick:()=>{U[grp]=val;save()}},t))));
+  const sf=U.shift?r=>r[I.sh]===U.shift:null;
+  const f0=r=>(!U.fc||r[I.c]===U.fc)&&(!U.fm||r[I.m]===U.fm)&&(!U.fs||(r[I.s]||NS)===U.fs)&&(!sf||sf(r));
+  const drill=!!(U.fc||U.fm||U.fs);
+  const pick=U.dim==='c'?(k=>{U.fc=k;U.fm='';U.fs='';U.dim='m';save()}):U.dim==='m'?(k=>{U.fm=k;U.fs='';U.dim='s';save()}):U.dim==='s'?(k=>{U.fs=k;U.dim='p';save()}):null;
+  const crumbs=[['fc','大類',U.fc],['fm','中類',U.fm],['fs','系列',U.fs]].filter(x=>x[2]).map(([k,l,v],i,arr)=>h('button',{class:'chip',onclick:()=>{for(const kk of ['fc','fm','fs']){if(kk===k||['fc','fm','fs'].indexOf(kk)>['fc','fm','fs'].indexOf(k))U[kk]=''}save()}},l+'：'+(k==='fc'?v.slice(2).trim()||v:v)+' ✕'));
+  const cats=[...new Set(L.filter(r=>r[0]>=P.cur[0]&&r[0]<=P.cur[1]&&(!sf||sf(r))).map(r=>r[I.c]))].sort((x,y)=>(x.startsWith('07')-y.startsWith('07'))||(x<y?-1:1));
+  const seriesNote=U.dim==='s'?h('div',{class:'note'},'系列欄位要重新匯入該月 Excel 才會有；還沒重新匯入的月份會顯示成「'+NS+'」，所以「比上月、比去年」要等上月、去年也重新匯入才準。'):null;
+  const flat=drill||U.dim==='m'||U.dim==='s';
   return[
     sec('排行',null,
       h('div',{class:'card pc ctls'},
-        row('排行對象','dim',[['c','大類'],['b','品牌'],['p','商品']]),
+        row('排行對象','dim',DIMS),
         row('排序依據','metric',[['a','金額'],['q','數量']]),
         row('班別','shift',[['','全部'],['日班','日班'],['夜班','夜班']]),
+        h('div',{class:'hint'},'點表格裡的名稱，可以往下一層看：大類 → 中類 → 系列 → 商品。'),
+        crumbs.length?h('div',{class:'row'},crumbs):null,
         h('div',{class:'hint'},'目前：'+names[U.dim]+'・依'+(U.metric==='q'?'數量':'金額')+'・'+(U.shift||'全部班別'))),
-      ...(U.dim==='c'?[dimTable(L,P,keyOf,{label:'大類',top:99,metric:U.metric,filt})]:cats.map(c=>h('div',{class:'sec'},h('h3',{class:'cat'},h('span',{class:'cd'},c.slice(0,2)),' '+c.slice(2).trim()),dimTable(L,P,keyOf,{label:names[U.dim],top:10,metric:U.metric,filt:r=>r[I.c]===c&&(!filt||filt(r))})))))];
+      seriesNote,
+      ...(flat?[dimTable(L,P,keyOf,{label:names[U.dim],top:99,metric:U.metric,filt:f0,pick})]
+        :U.dim==='c'?[dimTable(L,P,keyOf,{label:'大類',top:99,metric:U.metric,filt:sf,pick})]
+        :cats.map(c=>h('div',{class:'sec'},h('h3',{class:'cat'},h('span',{class:'cd'},c.slice(0,2)),' '+c.slice(2).trim()),dimTable(L,P,keyOf,{label:names[U.dim],top:10,metric:U.metric,filt:r=>r[I.c]===c&&(!sf||sf(r))})))))];
 }
 function viewTime(L,P){
   const hours=(rg)=>{const m=new Map();let t=0;for(const r of L){if(r[0]<rg[0]||r[0]>rg[1])continue;m.set(r[I.h],(m.get(r[I.h])||0)+r[I.a]);t+=r[I.a]}return[...m.entries()].filter(e=>e[0]>=5&&e[0]<=23).sort((a,b)=>a[0]-b[0]).map(e=>[e[0],t?e[1]/t*100:0])};
@@ -722,7 +737,7 @@ async function parseFile(file){
     const g=String(r[C['組別']]),sh=g.includes('(日)')||g.includes('（日）')?'日班':(g.includes('(夜)')||g.includes('（夜）')?'夜班':'');
     const d=nd(r[C['交易日期']]);if(!d||!sh)continue;
     const q=Number(r[C['銷售數量']])||0,a=Number(r[C['銷售金額']])||0,l=Math.round((Number(r[C['售價']])||0)*q);
-    lines.push([d,sh,String(r[C['POS機台單一鍵']]),String(r[C['大類']]),String(r[C['中類']]),String(r[C['品牌']]),String(r[C['品名']]),String(r[C['國別']]),Number(r[C['交易時段']])||0,q,a,l,String(r[C['銷售單號']])]);
+    lines.push([d,sh,String(r[C['POS機台單一鍵']]),String(r[C['大類']]),String(r[C['中類']]),String(r[C['品牌']]),String(r[C['品名']]),String(r[C['國別']]),Number(r[C['交易時段']])||0,q,a,l,String(r[C['銷售單號']]),C['系列']!==undefined&&r[C['系列']]!=null?String(r[C['系列']]).trim():'']);
     if(d<min)min=d;if(d>max)max=d;amount+=a;
   }
   return{name:file.name,total:grid.length-hi-1,lines,min,max,amount};
@@ -779,7 +794,7 @@ async function gatePass(){
   try{const u=JSON.parse(lsGet('ui')||'null');if(u)Object.assign(S.ui,u)}catch(e){}
   const t=lsGet('tab');if(t&&TITLES[t])S.tab=t;
   let saved=null;try{saved=await idbGet('state')}catch(e){S.persist=false}
-  if(saved&&saved.lines&&saved.lines.length){S.L=saved.lines;S.sources=saved.sources||[];S.settings=saved.settings||defSettings();if(!S.settings.tgSeed){S.settings.tgSeed=1;const d=defTargets();for(const k in d){const o=S.settings.targets[k]||{};if(!o.total)S.settings.targets[k]=Object.assign({},d[k],o,{total:d[k].total,c:d[k].c})}}}
+  if(saved&&saved.lines&&saved.lines.length){S.L=saved.lines;S.sources=saved.sources||[];S.settings=saved.settings||defSettings();tgSeed2(S.settings);if(!S.settings.tgSeed){S.settings.tgSeed=1;const d=defTargets();for(const k in d){const o=S.settings.targets[k]||{};if(!o.total)S.settings.targets[k]=Object.assign({},d[k],o,{total:d[k].total,c:d[k].c})}}}
   else{S.settings=defSettings();try{await loadSeed()}catch(e){S.msg='內建資料載入失敗，請到後台匯入銷售明細。'}}
   render();
 })();
@@ -794,7 +809,7 @@ const sjOf=()=>JSON.stringify(S.settings);
 const LBL={conn:'連線中…',off:'僅本機',empty:'雲端尚無資料',sync:'同步中…',ok:'已同步',ro:'已同步・唯讀',err:'同步失敗，點此重試'};
 const CLR={conn:['#6b746f','#fffdf8','#e3d6bf'],off:['#6b746f','#fffdf8','#e3d6bf'],empty:['#a85a12','#fff6e6','#f0cf9e'],sync:['#0f766e','#fffdf8','#b9d9d3'],ok:['#157a55','#f1faf5','#a9d9bf'],ro:['#157a55','#f1faf5','#a9d9bf'],err:['#c0392b','#fdecea','#f0b7b0']};
 const st=document.createElement('style');
-st.textContent='#cl-badge{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 142px);z-index:40;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;border:1.5px solid;font:700 13px/1 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 4px 14px #3b2f1c26;cursor:pointer}#cl-badge svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
+st.textContent='#cl-badge{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);z-index:40;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;border:1.5px solid;font:700 13px/1 system-ui,"Noto Sans TC",sans-serif;box-shadow:0 4px 14px #3b2f1c26;cursor:pointer}#cl-badge svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
 document.head.appendChild(st);
 const badge=document.createElement('button');badge.id='cl-badge';badge.type='button';
 badge.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 010-8 5.5 5.5 0 0110.6 1.5A3.3 3.3 0 0117 18z"/></svg><span></span>';
@@ -819,10 +834,10 @@ function statusText(){
 async function persistLocal(){try{await idbSet('state',{lines:S.L,sources:S.sources,settings:S.settings,custom:true,cv:CL.lv,sv:CL.ls})}catch(e){}}
 function encode(L){
   const dates=[...new Set(L.map(r=>r[0]))].sort(),dict={},idx={};
-  for(const k of['shift','stn','cat','mid','brand','prod','country','oid']){dict[k]=[];idx[k]=new Map()}
+  for(const k of['shift','stn','cat','mid','brand','prod','country','oid','series']){dict[k]=[];idx[k]=new Map()}
   const id=(k,v)=>{const m=idx[k];let i=m.get(v);if(i===undefined){i=dict[k].length;dict[k].push(v);m.set(v,i)}return i};
   const di=new Map(dates.map((d,i)=>[d,i]));
-  const lines=L.map(r=>[di.get(r[0]),id('shift',r[1]),id('stn',r[2]),id('cat',r[3]),id('mid',r[4]),id('brand',r[5]),id('prod',r[6]),id('country',r[7]),r[8],r[9],r[10],r[11],id('oid',r[12])]);
+  const lines=L.map(r=>[di.get(r[0]),id('shift',r[1]),id('stn',r[2]),id('cat',r[3]),id('mid',r[4]),id('brand',r[5]),id('prod',r[6]),id('country',r[7]),r[8],r[9],r[10],r[11],id('oid',r[12]),id('series',r[13]||'')]);
   return{dates,dict,lines};
 }
 function fail(e){
@@ -879,7 +894,7 @@ function onData(snap){
 function onSet(snap){
   if(!snap.exists)return;
   const d=snap.data();if(!(d.v>CL.ls)||CL.busy)return;
-  S.settings=d.settings;CL.ls=d.v;CL.sj=sjOf();persistLocal();
+  S.settings=d.settings;tgSeed2(S.settings);CL.ls=d.v;CL.sj=sjOf();persistLocal();
   try{if(S.tab!=='admin')render(true)}catch(e){}
 }
 async function start(retry){
@@ -958,7 +973,7 @@ button.p{background:var(--c2);border-color:var(--c2);color:#fff}
 button.scd{border:0;border-radius:24px;box-shadow:0 1px 2px #5a4a3012,0 8px 24px #5a4a301a}
 .scd .go{color:var(--c1)}
 .scd .dl{color:var(--deep)}
-nav{margin:0 14px calc(66px + env(safe-area-inset-bottom,0px));padding:6px;border:0;border-radius:28px;background:#fffdf8;box-shadow:0 10px 30px #3b2f1c33}
+nav{margin:0 14px calc(8px + env(safe-area-inset-bottom,0px));padding:6px;border:0;border-radius:28px;background:#fffdf8;box-shadow:0 10px 30px #3b2f1c33}
 nav button{color:#8a938d;border-radius:22px;min-height:52px}
 nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .slot{border-left:0}
@@ -971,6 +986,7 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .gl{padding:16px}.glt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.glh{margin:0;font-size:18px}.glr{font-size:13px;color:var(--mut);font-weight:700}
 .gst{margin:10px 0 6px;font-size:26px;font-weight:800;line-height:1.2}.gst small{display:block;font-size:12.6px;font-weight:500;color:var(--mut);margin-top:2px}
 .gst.gbad{color:var(--bad)}.gst.gok{color:var(--ok)}
+.lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:3px;text-align:left;cursor:pointer}
 .gbar{position:relative;height:12px;border-radius:8px;background:var(--soft);margin:8px 0 14px}.gbar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px}.gbar i.o{background:var(--ok)}.gbar i.b{background:var(--gold)}
 .gbar u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px;text-decoration:none}
 .glg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.gld{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
@@ -978,5 +994,5 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .gld em.neg,.neg{color:var(--bad)}.gld em.pos,.pos{color:var(--ok)}
 .gls{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.gl .det{margin-top:12px;padding:8px 12px;border-radius:14px;box-shadow:none;border:1px solid var(--line)}
 .gl .tw{overflow-x:auto}.gl table{width:100%;min-width:0;font-size:12.5px}.gl td,.gl th{white-space:nowrap;padding:7px 3px;text-align:right;font-variant-numeric:tabular-nums}.gl td:first-child,.gl th:first-child{text-align:left}.gl tr.tdy td{font-weight:700;background:var(--soft)}
-.gl .gtb{border-collapse:collapse}.gl .gtb th{background:var(--soft);font-weight:700;color:var(--mut)}.gl .gtb td{border-top:1px solid var(--line)}
+.gl .gtb{border-collapse:collapse;font-size:12px;width:100%}.gl .gtb th,.gl .gtb td{padding:8px 3px;white-space:nowrap;min-width:0}.gl .det{padding:10px 8px}.gl .gtb{border-collapse:collapse}.gl .gtb th{background:var(--soft);font-weight:700;color:var(--mut)}.gl .gtb td{border-top:1px solid var(--line)}
 </style></body></html>
