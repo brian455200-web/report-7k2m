@@ -503,7 +503,7 @@ function gaugeCard(L,P,filt,tg,lab,extra){
   return h('div',{class:'card pc gg'},svg,h('div',null,
     h('small',null,lab+'業績 ／ 目標'),h('div',{class:'gv'},M(c)+' / '+(tg>0?M(tg):'—')),
     h('small',null,'預估月底'),h('div',null,tg>0?pill(fc,1,.9,1):h('span',{class:'hint'},'尚未設定目標')),
-    h('small',{style:'margin-top:6px'},'黑線＝時間進度 '+pc1(P.prog)),extra));
+    extra));
 }
 function cumSeries(L,g,filt,n){
   const m=new Map();for(const r of L){if(r[0]<g[0]||r[0]>g[1])continue;if(filt&&!filt(r))continue;const d=+r[0].slice(8);m.set(d,(m.get(d)||0)+r[I.a])}
@@ -569,7 +569,13 @@ function viewHome(L,P){
       h('em',null,'比上月同期 ',dl(ratio(c,e.lm.a))),
       stg>0?h('div',{style:'margin-top:6px'},pill(c/stg,P.prog,.95,1),h('em',null,' 達成率')):null,
       h('div',{class:'go'},'看明細 ›'));});
-  return[gaugeCard(L,P,null,tg,'店別',extra),goalCard(L,P),target(P.ym,'日班')>0?goalCard(L,P,'日班'):null,
+  const dtg=target(P.ym,'日班'),de=m.get('日班')||z();
+  const dExtra=h('div',{class:'row',style:'gap:14px;margin-top:8px'},h('span',{class:'hint'},'比上月同期 ',dl(ratio(de.cur.a,de.lm.a))),h('span',{class:'hint'},'比去年同期 ',dl(ratio(de.cur.a,de.ly.a))));
+  const totalCard=h('div',{class:'card pc',style:'text-align:center'},
+    h('small',{style:'color:var(--mut)'},'整店業績（早班＋晚班）'),
+    h('div',{class:'gv',style:'font-size:32px!important;line-height:1.1;margin:4px 0'},n0(all.cur.a)),
+    h('div',{class:'hint'},'日均 '+n0(all.cur.a/Math.max(P.day,1))+'・資料至 '+slash(P.R)),extra);
+  return[totalCard,dtg>0?goalCard(L,P,'日班'):goalCard(L,P),
     h('div',{class:'sgrid'},cards),
     h('div',{class:'hint'},'資料至 '+slash(P.R)+'・'+P.day+'/'+P.dim+' 天。更詳細的數字、大類、TOP5 在「班別」分頁，依日班、夜班分開看。')];
 }
@@ -620,14 +626,26 @@ function viewItem(L,P){
         :cats.map(c=>h('div',{class:'sec'},h('h3',{class:'cat'},h('span',{class:'cd'},c.slice(0,2)),' '+c.slice(2).trim()),dimTable(L,P,keyOf,{label:names[U.dim],top:10,metric:U.metric,filt:r=>r[I.c]===c&&(!sf||sf(r))})))))];
 }
 function viewTime(L,P){
-  const hours=(rg)=>{const m=new Map();let t=0;for(const r of L){if(r[0]<rg[0]||r[0]>rg[1])continue;m.set(r[I.h],(m.get(r[I.h])||0)+r[I.a]);t+=r[I.a]}return[...m.entries()].filter(e=>e[0]>=5&&e[0]<=23).sort((a,b)=>a[0]-b[0]).map(e=>[e[0],t?e[1]/t*100:0])};
-  const ch=lineChart({label:'各整點業績占當期總業績的比例折線圖',padL:44,
-    series:[{name:'本月',color:MCOL[0],pts:hours(P.cur),w:2.5},{name:'上月同期',color:MCOL[1],pts:hours(P.lm),w:1.75},{name:'去年同期',color:MCOL[2],pts:hours(P.ly),w:1.75}],
-    xTicks:[5,8,11,14,17,20,23],xFmt:d=>d+' 點',yFmt:t=>t+'%',tipTitle:d=>d+' 點到 '+(d+1)+' 點',tipFmt:v=>v.toFixed(1)+'%'});
-  const peak=rg=>{const a=hours(rg);return a.filter(e=>e[0]>=6&&e[0]<=8).reduce((s,e)=>s+e[1],0)};
+  const shHours=(sh,a0,a1)=>{const m=new Map();let t=0;for(const r of L){if(r[0]<P.cur[0]||r[0]>P.cur[1]||r[I.sh]!==sh)continue;m.set(r[I.h],(m.get(r[I.h])||0)+r[I.a]);t+=r[I.a]}
+    const full=[];for(let hh=a0;hh<=a1;hh++){full.push({h:hh,p:t&&m.get(hh)?m.get(hh)/t*100:0})}
+    return{t,rows:full,_:[...m.entries()].map(e=>({h:e[0],p:t?e[1]/t*100:0}))}};
+  const D=shHours('日班',5,14),N=shHours('夜班',14,23);
+  const top3=x=>[...x.rows].filter(r=>r.p>0).sort((p,q)=>q.p-p.p).slice(0,3);
+  const t1=top3(D),t2=top3(N),mx=Math.max(1,...D.rows.map(r=>r.p),...N.rows.map(r=>r.p))*1.18;
+  const bars=[...D.rows.map(r=>({...r,k:0})),...N.rows.map(r=>({...r,k:1}))];
+  const hs=bars.map(r=>r.h),h0=Math.min(...hs,5),h1=Math.max(...hs,23);
+  const slots=[];for(let hh=h0;hh<=h1;hh++){slots.push(hh)}
+  const col=k=>MCOL[k];
+  const isTop=r=>(r.k===0?t1:t2).some(x=>x.h===r.h);
+  const chart=bars.length?h('div',{class:'tmc'},
+    h('div',{class:'tmb'},bars.map(r=>h('div',{style:'height:'+(r.p/mx*100).toFixed(1)+'%;background:'+col(r.k)+';opacity:'+(isTop(r)?1:.45)},isTop(r)?h('em',null,Math.round(r.p)):null))),
+    h('div',{class:'tmx'},bars.map((r,i)=>h('span',null,r.h)))):h('div',{class:'empty'},'這個期間還沒有資料');
+  const chip=(lab,k,t)=>h('div',{class:'tmchip',style:'background:color-mix(in srgb,'+col(k)+' 14%,transparent)'},h('small',null,lab),h('b',null,t.length?t.map(x=>x.h).join('、')+' 點':'—'),h('span',null,t.map(x=>Math.round(x.p)+'%').join('、')));
+  const lg=h('div',{class:'tmlg'},h('span',null,h('s',{style:'background:'+col(0)}),'早班'),h('span',null,h('s',{style:'background:'+col(1)}),'晚班'));
   return[
-    sec('各時段占比','每個整點的業績占當期總業績的比例。',h('div',{class:'card'},ch),
-      h('div',{class:'note'},'早上 6 到 8 點占 '+peak(P.cur).toFixed(1)+'%，上月同期 '+peak(P.lm).toFixed(1)+'%，去年同期 '+peak(P.ly).toFixed(1)+'%。')),
+    sec('各時段占比','每個整點的業績占「該班別」業績的比例。',h('div',{class:'card pc'},lg,chart,
+      h('div',{class:'tmh'},h('b',null,'最忙時段'),h('small',null,'占各自班別業績')),chip('早班',0,t1),chip('晚班',1,t2)),
+      h('div',{class:'note'},'14 點是早晚班交接，兩班都有業績，所以圖上會出現兩根 14 點。')),
     sec('旅客國別','客單價＝業績 ÷ 單數。',dimTable(L,P,r=>r[I.n],{label:'國別',top:12,aov:true}))];
 }
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -995,4 +1013,21 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .gls{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.gl .det{margin-top:12px;padding:8px 12px;border-radius:14px;box-shadow:none;border:1px solid var(--line)}
 .gl .tw{overflow-x:auto}.gl table{width:100%;min-width:0;font-size:12.5px}.gl td,.gl th{white-space:nowrap;padding:7px 3px;text-align:right;font-variant-numeric:tabular-nums}.gl td:first-child,.gl th:first-child{text-align:left}.gl tr.tdy td{font-weight:700;background:var(--soft)}
 .gl .gtb{border-collapse:collapse;font-size:12px;width:100%}.gl .gtb th,.gl .gtb td{padding:8px 3px;white-space:nowrap;min-width:0}.gl .det{padding:10px 8px}.gl .gtb{border-collapse:collapse}.gl .gtb th{background:var(--soft);font-weight:700;color:var(--mut)}.gl .gtb td{border-top:1px solid var(--line)}
+
+/* 字體縮小 v6 */
+.hd h1{font-size:23px!important;margin:4px 0!important}
+.asof{margin-top:8px!important}.asof b{font-size:32px!important}.asof small{font-size:12px!important}
+.gg .gv{font-size:21px!important}.gg small{font-size:12px!important}.gg svg{width:108px!important;height:108px!important}
+.scd .v{font-size:23px!important}.scd em{font-size:12px!important}
+.gst{font-size:19px!important}.gst small{font-size:11.5px!important}
+.glh{font-size:15px!important}.glr{font-size:12px!important}
+.glg b,.gld b{font-size:16px!important}.glg small,.gld small,.gls small,.glg em,.gld em{font-size:11.5px!important}
+.kg .v{font-size:21px!important}.kg small,.kg em{font-size:11.5px!important}
+#cl-badge{height:22px!important;min-height:0!important;min-width:0!important;line-height:1!important;padding:0 8px!important;gap:4px!important;font-size:11px!important;left:10px!important;border-width:1px!important;box-shadow:0 2px 8px #3b2f1c1f!important}#cl-badge svg{width:12px!important;height:12px!important}
+
+.tmlg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-bottom:8px}.tmlg s{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.tmb{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line)}.tmb div{flex:1;border-radius:4px 4px 0 0;position:relative;min-height:2px}.tmb em{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;color:var(--ink);white-space:nowrap}
+.tmx{display:flex;gap:3px;font-size:9.5px;letter-spacing:-.3px;color:var(--mut);margin-top:3px}.tmx span{flex:1;text-align:center;min-width:0}
+.tmh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 6px;font-size:14px}.tmh small{color:var(--mut);font-size:12px}
+.tmchip{border-radius:14px;padding:8px 10px;text-align:center;margin-top:6px}.tmchip small{display:block;font-size:12px;color:var(--mut)}.tmchip b{display:block;font-size:17px}.tmchip span{font-size:12.5px;color:var(--mut)}
 </style></body></html>
