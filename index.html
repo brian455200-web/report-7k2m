@@ -195,10 +195,10 @@ const addD=(s,n)=>{const d=pdt(s);d.setDate(d.getDate()+n);return ymd(d)};
 const addM=(s,n)=>{const d=pdt(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)};
 const diffDays=(a,b)=>Math.round((pdt(b)-pdt(a))/864e5)+1;
 /* 一筆明細：[日期,班別,機台,大類,中類,品牌,商品,國別,時段,數量,金額,牌價金額,單號] */
-const I={d:0,sh:1,st:2,c:3,m:4,b:5,p:6,n:7,h:8,q:9,a:10,l:11,o:12,s:13};
+const I={d:0,sh:1,st:2,c:3,m:4,b:5,p:6,n:7,h:8,q:9,a:10,l:11,o:12,s:13,f:14};
 function decodeSeed(s){
   const D=s.dict,ds=s.dates;
-  return s.lines.map(r=>[ds[r[0]],D.shift[r[1]],D.stn[r[2]],D.cat[r[3]],D.mid[r[4]],D.brand[r[5]],D.prod[r[6]],D.country[r[7]],r[8],r[9],r[10],r[11],D.oid[r[12]],D.series?(D.series[r[13]]||''):'']);
+  return s.lines.map(r=>[ds[r[0]],D.shift[r[1]],D.stn[r[2]],D.cat[r[3]],D.mid[r[4]],D.brand[r[5]],D.prod[r[6]],D.country[r[7]],r[8],r[9],r[10],r[11],D.oid[r[12]],D.series?(D.series[r[13]]||''):'',D.staff?(D.staff[r[14]]||''):'']);
 }
 function maxDate(L){let m='';for(const r of L)if(r[0]>m)m=r[0];return m}
 function periods(R){
@@ -253,8 +253,8 @@ const rg=r=>md(r[0])+'-'+md(r[1]);
 function pill(v,ref,tol,sm){const c=!isFinite(v)?'warn':v>=ref?'ok':v>=ref*tol?'warn':'bad';return h('span',{class:'pill '+c+(sm?' s':'')},pc1(v))}
 
 /* ---------- 狀態與儲存 ---------- */
-const TABS=[['home','總覽','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],['shift','班別','M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2'],['item','商品','M6 20V10M12 20V4M18 20v-7'],['time','時段','M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2'],['admin','後台','M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 100 4 2 2 0 000-4zM8 15a2 2 0 100 4 2 2 0 000-4z']];
-const TITLES={home:['SF C4店 業績總覽',''],shift:['班別業績','選日班或夜班，看目標、同期比較、大類與 TOP5'],item:['商品排行','大類、中類、系列、品牌、商品排行，可逐層往下看'],time:['時段與旅客','每日走勢、各時段占比與旅客國別'],admin:['後台管理','匯入銷售明細、設定每月目標']};
+const TABS=[['home','總覽','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],['shift','班別','M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2'],['item','商品','M6 20V10M12 20V4M18 20v-7'],['time','時段','M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2'],['flow','人流','M3 17l5-6 4 3 5-8 4 5M3 21h18'],['admin','後台','M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 100 4 2 2 0 000-4zM8 15a2 2 0 100 4 2 2 0 000-4z']];
+const TITLES={home:['SF C4店 業績總覽',''],shift:['班別業績','選日班或夜班，看目標、同期比較、大類與 TOP5'],item:['商品排行','大類、中類、系列、品牌、商品排行，可逐層往下看'],time:['時段與旅客','每日走勢、各時段占比與旅客國別'],flow:['人流分析','C 區旅客（出境＋過境）× 業績，只看 SF 日班與夜班'],admin:['後台管理','匯入銷售明細、設定每月目標']};
 const S={tab:'home',L:[],sources:[],settings:null,ui:{dim:'c',metric:'a',shift:''},persist:true,pending:[],pend:{},msg:''};
 const defTargets=()=>({'2026-11':{total:20500000,c:{'07':800000,'08':7380000,'09':12320000,'10':0}},'2026-12':{'日班':12200000}});
 function tgSeed2(st){if(!st)return;st.targets=st.targets||{};if(!st.tgSeed2){st.tgSeed2=1;const o=st.targets['2026-12']=st.targets['2026-12']||{};if(!o['日班'])o['日班']=12200000}}
@@ -403,33 +403,57 @@ function machNote(L,P,filt){
   const a=mk(P.cur),b=mk(P.lm),c=mk(P.ly);
   return h('div',{class:'hint',style:'margin-top:10px'},(a===b?'本月／上月機台：'+a:'本月機台：'+a+'・上月機台：'+b)+'・去年機台：'+c+'（去年不含 10 國內食品）');
 }
+
+function aptStats(L,P,filt,sel){
+  const out={any:false},days=aptDays();
+  for(const k of PK){
+    const [a,b]=P[k],amt={},ord={},stf={};let hasStaff=false;
+    for(const r of L){const d=r[0];if(d<a||d>b||(filt&&!filt(r)))continue;
+      amt[d]=(amt[d]||0)+r[I.a];(ord[d]=ord[d]||new Set()).add(r[I.o]);
+      if(r[I.f]){hasStaff=true;(stf[d]=stf[d]||new Set()).add(r[I.f])}}
+    let pax=0,A=0,O=0,nd=0;
+    for(const d in days){if(d<a||d>b)continue;const p=aptPax(d,sel);if(p==null||!amt[d])continue;pax+=p;A+=amt[d];O+=ord[d].size;nd++}
+    let pd=0,sd=0,SA=0;
+    if(hasStaff)for(const d in stf){pd+=stf[d].size;sd++;SA+=amt[d]||0}
+    const o={pax:nd?pax:null,rate:nd&&pax?O/pax:null,pv:nd&&pax?A/pax:null,hc:sd?pd/sd:null,eff:pd?SA/pd:null};
+    out[k]=o;if(nd||sd)out.any=true;
+  }
+  return out;
+}
 /* 核心指標：五個期間並排 */
-function coreTable(L,P,filt,tg){
+function coreTable(L,P,filt,tg,sel){
   const m=multi(L,P,null,filt).get('all')||Object.fromEntries(PK.map(k=>[k,mkAgg()]));
   const V={};
   for(const k of PK){const e=m[k],o=e.o.size,dn=diffDays(P[k][0],P[k][1]);V[k]={a:e.a,q:e.q,o,d:e.a/dn,aov:o?e.a/o:NaN,upp:e.q?e.a/e.q:NaN,lk:o?e.q/o:NaN}}
   const full={cur:V.cur.d*P.dim,lm:sumRange(L,[addM(P.first,-1),addD(P.first,-1)],filt).a,ly:sumRange(L,[addM(P.first,-12),addD(addM(P.first,-11),-1)],filt).a};
+  const AS=aptStats(L,P,filt,sel);
   const rate=tg>0?V.cur.a/tg:NaN,fc=tg>0?full.cur/tg:NaN;
   const has=f=>k=>V[k].o?f(V[k]):null;
   const R=[
     ...(tg>0?[{g:'目標與達成'},
-    {l:'當月目標',get:k=>k==='cur'&&tg>0?tg:null,f:n0},
-    {l:'達成率',sub:'時間進度 '+pc1(P.prog),get:k=>k==='cur'&&tg>0?rate:null,f:v=>pill(v,P.prog,.95,1)},
-    {l:'預估達成率',get:k=>k==='cur'&&tg>0?fc:null,f:v=>pill(v,1,.9,1)}]:[]),
+    {tgt:1,l:'當月目標',get:k=>k==='cur'&&tg>0?tg:null,f:n0},
+    {tgt:1,l:'達成率',sub:'時間進度 '+pc1(P.prog),get:k=>k==='cur'&&tg>0?rate:null,f:v=>pill(v,P.prog,.95,1)},
+    {tgt:1,l:'預估達成率',get:k=>k==='cur'&&tg>0?fc:null,f:v=>pill(v,1,.9,1)}]:[]),
     {g:'業績'},
     {l:'業績',get:has(v=>v.a),f:n0,dl:1},
     {l:'日均業績',sub:'業績 ÷ 天數',get:has(v=>v.d),f:n0,dl:1},
-    {g:'成交（以交易單數計，尚未匯入旅客數）'},
-    {l:'銷售筆數',get:has(v=>v.o),f:n0,dl:1},
+    {g:'成交'},
+    {l:'銷售筆數',sub:'交易單數，非旅客數',get:has(v=>v.o),f:n0,dl:1},
     {l:'銷售件數',get:has(v=>v.q),f:n0,dl:1},
     {l:'客單價',sub:'業績 ÷ 筆數',get:has(v=>v.aov),f:n0},
     {l:'件單價',sub:'業績 ÷ 件數',get:has(v=>v.upp),f:n0},
     {l:'串聯率',sub:'件數 ÷ 筆數',get:has(v=>v.lk),f:v=>v.toFixed(2)},
+    ...(AS.any?[{g:'旅客與成交'},
+    {l:'旅客數',sub:aptZone()+'區 出境+過境',get:k=>AS[k].pax,f:n0,dl:1},
+    {l:'成交率',sub:'筆數 ÷ 旅客數',get:k=>AS[k].rate,f:v=>(v*100).toFixed(2)+'%'},
+    {l:'購買值',sub:'業績 ÷ 旅客數',get:k=>AS[k].pv,f:v=>v.toFixed(1),dl:1},
+    {l:'打單人數',sub:'每日平均',get:k=>AS[k].hc,f:v=>v.toFixed(1)},
+    {l:'人效',sub:'業績÷人日',get:k=>AS[k].eff,f:n0,dl:1}]:[]),
     {l:'整月業績',sub:'本月為預估；上月、去年為整月實績',tot:1,get:k=>full[k]>0?full[k]:null,f:n0,dl:1}];
   const tr=r=>{
     if(r.g)return h('tr',{class:'grp'},h('td',null,r.g),PK.map(()=>h('td')));
     return h('tr',{class:r.tot?'tot':''},h('td',null,r.l,r.sub?h('small',null,r.sub):null),PK.map(k=>{
-      const x=r.get(k);if(x==null||!isFinite(x))return h('td',null,'—');
+      const x=r.get(k);if(r.tgt&&k!=='cur')return h('td',null,'');if(x==null||!isFinite(x))return h('td',null,'—');
       return h('td',null,r.f(x),r.dl&&(k==='lm'||k==='ly'||k==='lw')?dtri(ratio(r.get(k==='lw'?'wk':'cur'),x)):null)}))};
   return h('div',{class:'card sc'},h('table',{class:'st'},h('thead',null,h('tr',null,thp('指標'),COLS.map(([k,l])=>thp(l,rg(P[k]))))),h('tbody',null,R.map(tr))));
 }
@@ -587,7 +611,7 @@ function viewShift(L,P){
   return[seg,periodCard(P),
     kpiCard(L,P,filt,tg,sel),
     tg>0?goalCard(L,P,sel):null,
-    secN(0,'核心指標',sel,coreTable(L,P,filt,tg)),
+    secN(0,'核心指標',sel,coreTable(L,P,filt,tg,sel)),
     secN(1,'日班／夜班對照','依「組別」區分',shiftCompare(L,P)),
     secN(2,'各大類業績、目標與達成',sel+'・小字為同期增減與件數',catTable(L,P,filt,tg,sel)),
     secN(3,'各大類 TOP5',sel+'・本月、上月、去年、本週、上週同期並排',tseg,...topCats(L,P,filt,topm)),
@@ -715,6 +739,11 @@ function viewAdmin(L,P){
     h('div',{class:'card pc'},h('div',{class:'row',style:'justify-content:space-between'},h('div',null,h('b',null,'統計月份'),h('div',{class:'hint'},'下面三格與目標都跟著這個月份')),
       h('input',{type:'month',value:ym,'aria-label':'統計月份',onchange:e=>{if(e.target.value){S.ui.admYm=e.target.value;lsSet('ui',JSON.stringify(S.ui));render(true)}}}))),
     sec('匯入銷售明細','選 POS 銷售明細 Excel。只計大類 07–10、銷售類型「菸酒/國產」，依「組別」分日夜班。',h('div',{class:'hint',role:'status'},S.msg),...slots.map(slot)),
+    sec('匯入機場旅客數','選「桃園航空站每日班機旅客統計表」Excel（每天一個工作表）。旅客數＝所選區的出境＋過境（轉機）。每月多傳一份即可，同一天會被新資料取代。',
+      h('div',{class:'card pc',style:'display:flex;flex-direction:column;gap:12px'},
+        h('label',{class:'f'},'你的店在哪一區',h('select',{onchange:e=>{S.settings.aptZone=e.target.value;save();render(true)}},Object.keys(AZ).map(z=>h('option',{value:z,selected:z===aptZone()},z+' 區')))),
+        (()=>{const ds=Object.keys(aptDays()).sort();return h('div',{class:'hint'},ds.length?'目前已有 '+ds.length+' 天旅客數（'+md(ds[0])+'–'+md(ds[ds.length-1])+'）':'還沒有匯入旅客數')})(),
+        h('div',null,h('label',{class:'btnl'},'選擇機場旅客檔',h('input',{type:'file',accept:'.xlsx,.xls','aria-label':'選擇機場旅客統計表',onchange:pickApt}))))),
     sec('每月目標','設定後，總覽與班別會顯示達成率。',h('div',{class:'card pc'},tg(ym))),
     sec('後台密碼',null,pwBox),
     h('details',{class:'det',open:true},h('summary',null,'匯入紀錄（'+S.sources.length+' 份）'),h('div',{class:'card pc'},
@@ -728,6 +757,30 @@ function viewAdmin(L,P){
       S.confirmReset?[h('span',{class:'hint'},'確定要清除這個瀏覽器裡的資料並回到內建資料？'),h('button',{class:'p',onclick:()=>resetAll()},'確定清除'),h('button',{onclick:()=>{S.confirmReset=false;render(true)}},'取消')]:h('button',{onclick:()=>{S.confirmReset=true;render(true)}},'還原內建資料'))
   ];
 }
+
+/* ===== 機場旅客數 ===== */
+const AZ={A:[12,13],B:[14,15],C:[16,17],T2D:[18,19],T3D:[20,21]};
+const aptZone=()=>S.settings.aptZone||'C';
+const aptDays=()=>S.settings.apt||{};
+function aptHours(d){const e=aptDays()[d];return e&&e[aptZone()]||null}
+const SHW={'日班':h=>h>=5&&h<=13?1:(h===14?.5:0),'夜班':h=>h===14?.5:(h>=15&&h<=23?1:0)};
+function aptPax(d,sel){const a=aptHours(d);if(!a)return null;if(!sel)return a.reduce((x,y)=>x+y,0);const w=SHW[sel];let t=0;for(let i=0;i<24;i++)t+=a[i]*w(i);return t}
+async function parseApt(file){
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),out={};let n=0;
+  for(const name of wb.SheetNames){
+    if(!/^\d{1,2}日$/.test(name))continue;
+    const g=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:0,raw:true});
+    const d=nd(g[1]&&g[1][0]);if(!d)continue;
+    const z={};let tot=0;
+    for(const k in AZ){z[k]=[];z[k+'o']=[];for(let i=0;i<24;i++){const r=g[4+i]||[];const o=Number(r[AZ[k][0]])||0,v=o+(Number(r[AZ[k][1]])||0);z[k].push(v);z[k+'o'].push(o);tot+=v}}
+    if(tot>0){out[d]=z;n++}
+  }
+  if(!n)throw new Error('找不到每日旅客數（工作表要叫「1日」「2日」…）');
+  return{name:file.name,days:out,n};
+}
+async function pickApt(e){const f=e.target.files[0];if(!f)return;S.msg='讀取機場檔中…';render(true);
+  try{const r=await parseApt(f);S.settings.apt=Object.assign({},aptDays(),r.days);const ds=Object.keys(r.days).sort();S.msg='已匯入機場旅客數 '+r.n+' 天（'+md(ds[0])+'–'+md(ds[ds.length-1])+'）。';save()}catch(err){S.msg='機場檔：'+err.message}
+  render(true)}
 function importSlot(k){
   const p=S.pend[k];if(!p||p.err||!p.lines.length)return;
   S.L=S.L.filter(r=>r[0]<p.min||r[0]>p.max);for(const r of p.lines)S.L.push(r);
@@ -747,6 +800,7 @@ async function parseFile(file){
   const need=['交易日期','銷售單號','品名','銷售數量','銷售金額','售價','大類','中類','品牌','組別','POS機台單一鍵','交易時段','國別','銷售類型'];
   const miss=need.filter(n=>col(n)<0);if(miss.length)throw new Error('缺少欄位：'+miss.join('、'));
   const C={};need.forEach(n=>C[n]=col(n));
+  for(const n of['系列','員工名稱']){const c=col(n);if(c>=0)C[n]=c}
   const lines=[];let min='9999',max='0000',amount=0;
   for(let i=hi+1;i<grid.length;i++){
     const r=grid[i];if(!r||r[C['交易日期']]==='')continue;
@@ -755,7 +809,7 @@ async function parseFile(file){
     const g=String(r[C['組別']]),sh=g.includes('(日)')||g.includes('（日）')?'日班':(g.includes('(夜)')||g.includes('（夜）')?'夜班':'');
     const d=nd(r[C['交易日期']]);if(!d||!sh)continue;
     const q=Number(r[C['銷售數量']])||0,a=Number(r[C['銷售金額']])||0,l=Math.round((Number(r[C['售價']])||0)*q);
-    lines.push([d,sh,String(r[C['POS機台單一鍵']]),String(r[C['大類']]),String(r[C['中類']]),String(r[C['品牌']]),String(r[C['品名']]),String(r[C['國別']]),Number(r[C['交易時段']])||0,q,a,l,String(r[C['銷售單號']]),C['系列']!==undefined&&r[C['系列']]!=null?String(r[C['系列']]).trim():'']);
+    lines.push([d,sh,String(r[C['POS機台單一鍵']]),String(r[C['大類']]),String(r[C['中類']]),String(r[C['品牌']]),String(r[C['品名']]),String(r[C['國別']]),Number(r[C['交易時段']])||0,q,a,l,String(r[C['銷售單號']]),C['系列']!==undefined&&r[C['系列']]!=null?String(r[C['系列']]).trim():'',(C['員工名稱']!==undefined&&r[C['員工名稱']]!=null?String(r[C['員工名稱']]).trim():'')]);
     if(d<min)min=d;if(d>max)max=d;amount+=a;
   }
   return{name:file.name,total:grid.length-hi-1,lines,min,max,amount};
@@ -767,7 +821,156 @@ async function resetAll(){
 async function loadSeed(){
   const s=JSON.parse(document.getElementById('seed-data').textContent);S.L=decodeSeed(s);S.sources=s.sources||[];
 }
-const VIEWS={home:viewHome,shift:viewShift,item:viewItem,time:viewTime,admin:viewAdmin};
+/* ===== 人流分析（仿主管版，只看 SF 日班／夜班） ===== */
+const FSEL=['日班','夜班','全日'],FH={'日班':[4,14],'夜班':[15,23],'全日':[4,23]};
+const dpt=(a,b)=>isFinite(a)&&isFinite(b)?h('small',{class:a-b>=0?'up':'dn',style:'font-weight:700'},(a-b>=0?'▲':'▼')+Math.abs((a-b)*100).toFixed(2)+'pt'):null;
+function aptRaw(d,which){const e=aptDays()[d];if(!e)return null;return e[aptZone()+(which==='o'?'o':'')]||null}
+function dlist(a,b){const o=[];for(let d=a;d<=b;d=addD(d,1))o.push(d);return o}
+function flowIndex(L){
+  const m=new Map();
+  for(const r of L){let dm=m.get(r[0]);if(!dm){dm=new Map();m.set(r[0],dm)}
+    let e=dm.get(r[I.h]);if(!e){e={a:0,q:0,o:new Set()};dm.set(r[I.h],e)}
+    e.a+=r[I.a];e.q+=r[I.q];e.o.add(r[I.o])}
+  return m;
+}
+/* 某日、某區段鐘點的銷售與旅客（旅客依「幾小時後起飛」對齊） */
+function dayFlow(ix,d,h0,h1,off){
+  const dm=ix.get(d);let a=0,q=0,o=0;
+  if(dm)for(let h=h0;h<=h1;h++){const e=dm.get(h);if(e){a+=e.a;q+=e.q;o+=e.o.size}}
+  const t=aptRaw(d),u=aptRaw(d,'o');let p=null,po=null;
+  if(t){p=0;po=u?0:null;for(let h=h0;h<=h1;h++){const x=h+off;if(x<=23){p+=t[x];if(u)po+=u[x]}}}
+  return{a,q,o,p,po};
+}
+function perFlow(ix,rg,h0,h1,off){
+  const r={a:0,q:0,o:0,days:0,pDays:0,p:0,po:0,pa:0,pq:0,pn:0,hasSales:false};
+  for(const d of dlist(rg[0],rg[1])){const f=dayFlow(ix,d,h0,h1,off);
+    if(f.a>0){r.a+=f.a;r.q+=f.q;r.o+=f.o;r.days++;r.hasSales=true}
+    if(f.p!=null&&f.a>0){r.pDays++;r.p+=f.p;if(f.po!=null)r.po+=f.po;r.pa+=f.a;r.pq+=f.q;r.pn+=f.o}}
+  const ok=r.pDays>0&&r.p>0;
+  return Object.assign(r,{ok,out:ok&&r.po>0?r.po:null,tr:ok&&r.po>0?r.p-r.po:null,dp:ok?r.p/r.pDays:null,da:r.days?r.a/r.days:null,
+    rate:ok?r.pn/r.p:null,pc:ok?r.pa/r.p:null,pq:ok?r.pq/r.p:null,aov:r.o?r.a/r.o:null,upp:r.q?r.a/r.q:null,lk:r.o?r.q/r.o:null});
+}
+function viewFlow(L,P){
+  const sel=FSEL.includes(S.ui.flowSel)?S.ui.flowSel:'日班',off=S.ui.flowOff===0?0:1;
+  const [H0,H1]=FH[sel],ix=flowIndex(L),hasApt=Object.keys(aptDays()).length>0;
+  const mkSeg=(arr,cur,fn)=>h('div',{class:'seg ns',role:'tablist'},arr.map(x=>h('button',{class:'segb',role:'tab','aria-selected':String(x[0]===cur),onclick:()=>{fn(x[0]);lsSet('ui',JSON.stringify(S.ui));render(true)}},x[1])));
+  const pf=(k,a,b)=>perFlow(ix,P[k],a,b,off);
+  const clean=x=>x;
+  /* 頂部：對齊與資料完整度 */
+  const has=k=>{const hs=dlist(P[k][0],P[k][1]);return[hs.some(d=>aptRaw(d)),hs.some(d=>ix.has(d))]};
+  const chk=(k,l)=>{const[a,b]=has(k);return l+'：人流'+(a?'✓':'✗')+'・業績'+(b?'✓':'✗')};
+  const cfg=h('div',{class:'card pc'},
+    h('label',{class:'f'},'旅客時段對齊',h('select',{onchange:e=>{S.ui.flowOff=+e.target.value;lsSet('ui',JSON.stringify(S.ui));render(true)}},[[0,'同一小時'],[1,'1 小時後起飛']].map(([v,t])=>h('option',{value:v,selected:v===off},t)))),
+    h('div',{class:'hint',style:'margin-top:8px'},[chk('cur','本月（'+P.ym+'）'),chk('lm','上月同期'),chk('ly','去年同期')].join('　')),
+    h('div',{class:'hint'},'旅客＝'+aptZone()+' 區出境＋過境（轉機）。日班 15:00 前、夜班 15:00 起。旅客多在登機前購物，「1 小時後起飛」表示 14 點的業績對照 15 點起飛的旅客。'),
+    hasApt?null:h('div',{class:'hint',style:'color:var(--bad)'},'還沒匯入機場旅客檔，到「後台」匯入後，旅客與成交率才會有數字。'));
+  const seg=mkSeg(FSEL.map(x=>[x,x==='全日'?'全日合計':x]),sel,v=>S.ui.flowSel=v);
+  /* 一、總覽 */
+  const V={};PK.forEach(k=>V[k]=pf(k,H0,H1));
+  const nz=v=>v==null||!isFinite(v)?null:v;
+  const rows=[
+    {l:'C區旅客',sub:'出境＋過境',get:k=>V[k].ok?V[k].p:null,f:n0,dl:1,b:1},
+    {l:'　出境',get:k=>V[k].out,f:n0,dl:1,s:1},
+    {l:'　轉機',get:k=>V[k].tr,f:n0,dl:1,s:1},
+    {l:'日均旅客',get:k=>V[k].dp,f:n0,dl:1},
+    {l:'業績',get:k=>V[k].hasSales?V[k].a:null,f:n0,dl:1,b:1},
+    {l:'日均業績',get:k=>V[k].da,f:n0,dl:1},
+    {l:'銷售筆數',get:k=>V[k].hasSales?V[k].o:null,f:n0,dl:1},
+    {l:'銷售件數',get:k=>V[k].hasSales?V[k].q:null,f:n0,dl:1},
+    {l:'提袋率（成交率）',sub:'筆數 ÷ 旅客',get:k=>V[k].rate,f:v=>(v*100).toFixed(1)+'%',pt:1},
+    {l:'人均消費',sub:'業績 ÷ 旅客',get:k=>V[k].pc,f:v=>v.toFixed(1),dl:1},
+    {l:'人均件數',sub:'件數 ÷ 旅客',get:k=>V[k].pq,f:v=>v.toFixed(3),dl:1},
+    {l:'客單價',sub:'業績 ÷ 筆數',get:k=>V[k].aov,f:n0,dl:1},
+    {l:'件單價',sub:'業績 ÷ 件數',get:k=>V[k].upp,f:n0,dl:1},
+    {l:'串聯率',sub:'件數 ÷ 筆數',get:k=>V[k].lk,f:v=>v.toFixed(2),dl:1}];
+  const cmpK=k=>k==='lw'?'wk':'cur';
+  const tr1=r=>h('tr',{class:r.s?'':''},h('td',null,r.b?h('b',null,r.l.trim()):r.l,r.sub?h('small',null,r.sub):null),PK.map(k=>{
+    const x=nz(r.get(k));if(x==null)return h('td',null,'—');
+    const cmp=k==='lm'||k==='ly'||k==='lw'?nz(r.get(cmpK(k))):null;
+    return h('td',null,r.f(x),cmp==null?null:(r.pt?dpt(r.get(cmpK(k)),x):dtri(ratio(cmp,x))))}));
+  const t1=h('div',{class:'card sc'},h('table',{class:'st'},h('thead',null,h('tr',null,thp('指標',sel==='日班'?'15:00 前':sel==='夜班'?'15:00 起':'全日'),COLS.map(([k,l])=>thp(l,rg(P[k]))))),h('tbody',null,rows.map(tr1))));
+  /* 二、各時段 */
+  const hours=[];for(let x=4;x<=23;x++)hours.push(x);
+  const HF={};PK.forEach(k=>HF[k]=hours.map(x=>pf(k,x,x)));
+  const metric=['p','a','rate','pc'].includes(S.ui.flowMet)?S.ui.flowMet:'p';
+  const MET={p:['旅客',v=>n0(v),0],a:['業績',v=>n0(v),0],rate:['成交率',v=>(v*100).toFixed(1)+'%',1],pc:['人均消費',v=>v.toFixed(1),0]};
+  const val=(k,i,m)=>{const e=HF[k][i];if(m==='a')return e.hasSales?e.a:null;if(m==='p')return e.ok?e.p:null;return e[m]};
+  const avgAt=(k,i,m)=>{const e=HF[k][i];if(m==='p')return e.ok?e.p/e.pDays:null;if(m==='a')return e.hasSales?e.a/e.days:null;return null};
+  const chart=(m,title)=>{
+    const W=340,Hh=150,pl=34,pb=18,pt=8,xs=i=>pl+(W-pl-6)*i/(hours.length-1);
+    const vs=PK.slice(0,3).map(k=>hours.map((x,i)=>avgAt(k,i,m)));const mx=Math.max(1,...vs.flat().filter(v=>v!=null));
+    const ys=v=>pt+(Hh-pt-pb)*(1-v/mx);const cols=['#7a4a12','#4a78b5','#8e5fb5'],dash=['','4 3','1.5 3'],nm=['本月','上月同期','去年同期'];
+    let s=`<svg viewBox="0 0 ${W} ${Hh+34}" width="100%" role="img" aria-label="${title}">`;
+    [0,.5,1].forEach(f=>s+=`<line x1=${pl} x2=${W-6} y1=${ys(mx*f)} y2=${ys(mx*f)} stroke="#e8dfd0"/><text x=${pl-4} y=${ys(mx*f)+3} font-size=8 text-anchor=end fill="#8a7e6c">${mx*f>=1000?(mx*f/1000).toFixed(1)+'K':Math.round(mx*f)}</text>`);
+    hours.forEach((x,i)=>{if(x%2===0)s+=`<text x=${xs(i)} y=${Hh-2} font-size=8 text-anchor=middle fill="#8a7e6c">${x}</text>`});
+    const bi=hours.indexOf(15);s+=`<line x1=${xs(bi)-.5*(W-pl-6)/(hours.length-1)} x2=${xs(bi)-.5*(W-pl-6)/(hours.length-1)} y1=${pt} y2=${Hh-pb} stroke="#e0a82e" stroke-dasharray="3 3"/>`;
+    vs.forEach((v,j)=>{const pts=v.map((y,i)=>y==null?null:xs(i)+','+ys(y));if(pts.filter(Boolean).length<2)return;
+      s+=`<polyline fill=none stroke="${cols[j]}" stroke-width=${j?1.3:2} ${dash[j]?'stroke-dasharray="'+dash[j]+'"':''} points="${pts.filter(Boolean).join(' ')}"/>`});
+    nm.forEach((n,j)=>{if(vs[j].some(x=>x!=null))s+=`<g transform="translate(${pl+j*86},${Hh+10})"><line x1=0 x2=16 y1=0 y2=0 stroke="${cols[j]}" stroke-width=2 ${dash[j]?'stroke-dasharray="'+dash[j]+'"':''}/><text x=20 y=3 font-size=9 fill="#5a4a30">${n}</text></g>`});
+    s+=`<g transform="translate(${pl},${Hh+26})"><line x1=0 x2=16 y1=0 y2=0 stroke="#e0a82e" stroke-dasharray="3 3"/><text x=20 y=3 font-size=9 fill="#5a4a30">日班｜夜班分界（15:00）</text></g></svg>`;
+    const d=document.createElement('div');d.innerHTML=s;return h('div',{class:'card pc'},h('b',null,title),d);
+  };
+  const hr=(lab,i0,i1)=>{ // 小計列
+    const sub=PK.map(k=>pf(k,i0,i1));return{lab,sub};};
+  const mt=metric;
+  const trH=(x,i)=>h('tr',null,h('td',null,String(x).padStart(2,'0')+':00'),PK.map(k=>{const v=val(k,i,mt);if(v==null||!isFinite(v))return h('td',null,'—');
+    const c=k==='lm'||k==='ly'?val('cur',i,mt):k==='lw'?val('wk',i,mt):null;
+    return h('td',null,MET[mt][1](v),c==null?null:(MET[mt][2]?dpt(c,v):dtri(ratio(c,v))))}));
+  const trS=(lab,h0,h1)=>{const S2=PK.map(k=>pf(k,h0,h1));const g=(k)=>mt==='a'?(S2[PK.indexOf(k)].hasSales?S2[PK.indexOf(k)].a:null):mt==='p'?(S2[PK.indexOf(k)].ok?S2[PK.indexOf(k)].p:null):S2[PK.indexOf(k)][mt];
+    return h('tr',{class:'tot'},h('td',null,lab),PK.map(k=>{const v=g(k);if(v==null||!isFinite(v))return h('td',null,'—');
+      const c=k==='lm'||k==='ly'?g('cur'):k==='lw'?g('wk'):null;return h('td',null,MET[mt][1](v),c==null?null:(MET[mt][2]?dpt(c,v):dtri(ratio(c,v))))}))};
+  const body=[];
+  body.push(h('tr',{class:'grp'},h('td',null,'日班 15:00前'),PK.map(()=>h('td'))));
+  hours.forEach((x,i)=>{if(x<=14)body.push(trH(x,i))});body.push(trS('日班小計',4,14));
+  body.push(h('tr',{class:'grp'},h('td',null,'夜班 15:00起'),PK.map(()=>h('td'))));
+  hours.forEach((x,i)=>{if(x>=15)body.push(trH(x,i))});body.push(trS('夜班小計',15,23));
+  const t2=h('div',{class:'card sc'},h('table',{class:'st'},h('thead',null,h('tr',null,thp('時段',MET[mt][0]),COLS.map(([k,l])=>thp(l,rg(P[k]))))),h('tbody',null,body)));
+  const mseg=mkSeg(Object.keys(MET).map(k=>[k,MET[k][0]]),mt,v=>S.ui.flowMet=v);
+  /* 三、每日 */
+  const days=dlist(P.cur[0],P.cur[1]).reverse(),wn=['日','一','二','三','四','五','六'];
+  const drows=days.map(d=>{const f=dayFlow(ix,d,H0,H1,off);if(!(f.a>0))return null;
+    const cmpD=x=>{const g=dayFlow(ix,x,H0,H1,off);return g.a>0?g:null};
+    const cs=[['上月',addM(d,-1)],['去年',addM(d,-12)],['上週',addD(d,-7)]].map(([n,x])=>{const g=cmpD(x);return g?h('small',{class:f.a>=g.a?'up':'dn'},n+' '+(f.a>=g.a?'▲':'▼')+Math.abs((f.a/g.a-1)*100).toFixed(1)+'%'):null});
+    const rt=f.p>0?f.o/f.p:null,pc=f.p>0?f.a/f.p:null;
+    return h('tr',null,h('td',null,md(d)+'（'+wn[pdt(d).getDay()]+'）'),h('td',null,f.p!=null?n0(f.p):'—'),h('td',null,n0(f.a),...cs),h('td',null,rt!=null?(rt*100).toFixed(1)+'%':'—'),h('td',null,pc!=null?pc.toFixed(1):'—'))}).filter(Boolean);
+  const t3=h('div',{class:'card sc'},h('table',{class:'st'},h('thead',null,h('tr',null,thp('日期'),thp('C區旅客'),thp('業績','與上月／去年／上週同日比'),thp('成交率'),thp('人均消費'))),h('tbody',null,drows)));
+  /* 四、分析與策略 */
+  const adv=flowAdvice(L,P,ix,off,pf,HF,hours);
+  return[mkSeg([['日班','日班'],['夜班','夜班'],['全日','全日']],sel,v=>S.ui.flowSel=v).classList?null:null,cfg,seg,
+    secN(0,'日班／夜班人流總覽','比較小字＝本月相對該期間；成交率為百分點',t1),
+    secN(1,'各時段分析（平均一天）','黃色虛線為 15:00 日夜班分界',chart('p','C區旅客（人／小時）'),chart('a','業績（元／小時）'),mseg,t2),
+    secN(2,'每日（本月）',sel,t3),
+    adv].filter(Boolean);
+}
+function flowAdvice(L,P,ix,off,pf,HF,hours){
+  const out=[],fmt=(x,d=1)=>x==null||!isFinite(x)?'—':(x*100).toFixed(d)+'%',chg=(a,b)=>isFinite(ratio(a,b))?(ratio(a,b)>=0?'+':'')+(ratio(a,b)*100).toFixed(1)+'%':'—';
+  const cur=['日班','夜班'].map(s=>{const[a,b]=FH[s];return{s,a,b,V:Object.fromEntries(PK.map(k=>[k,pf(k,a,b)]))}});
+  const now=[],rec=[];
+  for(const c of cur){const v=c.V.cur;if(!v.hasSales)continue;
+    now.push(h('li',null,h('b',null,c.s+'：'),v.ok?'C區旅客 '+n0(v.p)+' 人、':'',' 業績 '+n0(v.a)+' 元'+(v.ok?'，提袋率 '+fmt(v.rate)+'、人均消費 '+v.pc.toFixed(1)+' 元':'')+'、客單價 '+n0(v.aov)+' 元。'));
+    for(const [k,n] of [['lm','上月同期'],['ly','去年同期']]){const o=c.V[k];if(!o.hasSales)continue;
+      now.push(h('li',{class:'sub'},c.s+'比'+n+'：'+(v.ok&&o.ok?'旅客 '+chg(v.p,o.p)+'、':'')+'業績 '+chg(v.a,o.a)+(v.ok&&o.ok?'、提袋率 '+((v.rate-o.rate)*100>=0?'+':'')+((v.rate-o.rate)*100).toFixed(2)+'pt':'')+'。'))}
+    const w=c.V.wk,lw=c.V.lw;if(w.hasSales&&lw.hasSales)now.push(h('li',{class:'sub'},c.s+'本週（'+rg(P.wk)+'）比上週同期：'+(w.ok&&lw.ok?'旅客 '+chg(w.p,lw.p)+'、':'')+'業績 '+chg(w.a,lw.a)+'。'));
+    // 最高業績時段
+    let bi=-1,bv=0;hours.forEach((x,i)=>{if(x>=c.a&&x<=c.b){const e=HF.cur[i];if(e.hasSales&&e.a/e.days>bv){bv=e.a/e.days;bi=i}}});
+    if(bi>=0)now.push(h('li',{class:'sub'},c.s+'業績最高的時段是 '+String(hours[bi]).padStart(2,'0')+':00（平均 '+n0(bv)+' 元／小時）。'));
+    // 策略判斷
+    for(const [k,n] of [['ly','去年同期'],['lm','上月同期']]){const o=c.V[k];if(v.ok&&o.ok&&o.hasSales){const pu=ratio(v.p,o.p),au=ratio(v.a,o.a);
+      if(pu>0&&au<0){rec.push(h('li',null,h('b',null,c.s+'業績跟不上人流'),'（比'+n+'旅客 '+chg(v.p,o.p)+'、業績 '+chg(v.a,o.a)+'）：旅客有來但沒買，建議加強主動招呼、試飲試吃與明顯的促銷陳列。'));break}}}
+    // 潛力時段：旅客多、成交率低於該班平均
+    const cand=hours.map((x,i)=>({x,e:HF.cur[i]})).filter(o=>o.x>=c.a&&o.x<=c.b&&o.e.ok&&o.e.rate!=null&&v.rate!=null&&o.e.rate<v.rate).sort((p,q)=>q.e.p/q.e.pDays-p.e.p/p.e.pDays).slice(0,3);
+    if(cand.length)rec.push(h('li',null,h('b',null,c.s+'潛力時段：'),cand.map(o=>String(o.x).padStart(2,'0')+':00（旅客 '+n0(o.e.p/o.e.pDays)+'／小時、提袋率 '+fmt(o.e.rate)+'）').join('、')+'。旅客多但成交偏低，建議這些時段多排一位同仁、提前補貨並安排主推商品。'));
+  }
+  const dn=cur[0].V.cur,nn=cur[1].V.cur;
+  if(dn.ok&&nn.ok&&dn.pc&&nn.pc&&Math.abs(dn.pc-nn.pc)/Math.max(dn.pc,nn.pc)>.08){const lo=dn.pc<nn.pc?'日班':'夜班';rec.push(h('li',null,h('b',null,lo+'人均消費較低'),'（日班 '+dn.pc.toFixed(1)+'、夜班 '+nn.pc.toFixed(1)+' 元）：可在'+lo+'組合優惠、第二件折扣，提高每位旅客的消費。'))}
+  // 排班：旅客尖峰
+  const pk=hours.map((x,i)=>({x,v:HF.cur[i].ok?HF.cur[i].p/HF.cur[i].pDays:0})).sort((a,b)=>b.v-a.v).slice(0,3).map(o=>o.x).sort((a,b)=>a-b);
+  if(pk.length&&HF.cur.some(e=>e.ok))rec.push(h('li',null,h('b',null,'排班對準人流：'),'依上方「各時段分析」，把人力集中在旅客尖峰前 1 小時到尖峰結束（目前尖峰約 '+pk.map(x=>String(x).padStart(2,'0')+':00').join('、')+'），離峰時段安排補貨與整理陳列。'));
+  if(!now.length)return null;
+  return h('section',{class:'sec'},h('div',{class:'card pc',style:'border-left:4px solid #c9a038'},h('h2',{style:'margin:0 0 6px;font-size:18px'},'業績分析與策略'),h('b',null,'現況分析'),h('ul',{class:'adv'},now),rec.length?h('b',null,'建議策略'):null,rec.length?h('ol',{class:'adv'},rec):null,h('div',{class:'hint'},'以上由系統依目前數據自動整理，請搭配現場狀況判斷。')));
+}
+
+const VIEWS={home:viewHome,shift:viewShift,item:viewItem,time:viewTime,flow:viewFlow,admin:viewAdmin};
 function go(t){S.tab=t;lsSet('tab',t);render();$('#main').scrollTop=0}
 function render(keep){
   const main=$('#main'),top=main.scrollTop;
@@ -852,10 +1055,10 @@ function statusText(){
 async function persistLocal(){try{await idbSet('state',{lines:S.L,sources:S.sources,settings:S.settings,custom:true,cv:CL.lv,sv:CL.ls})}catch(e){}}
 function encode(L){
   const dates=[...new Set(L.map(r=>r[0]))].sort(),dict={},idx={};
-  for(const k of['shift','stn','cat','mid','brand','prod','country','oid','series']){dict[k]=[];idx[k]=new Map()}
+  for(const k of['shift','stn','cat','mid','brand','prod','country','oid','series','staff']){dict[k]=[];idx[k]=new Map()}
   const id=(k,v)=>{const m=idx[k];let i=m.get(v);if(i===undefined){i=dict[k].length;dict[k].push(v);m.set(v,i)}return i};
   const di=new Map(dates.map((d,i)=>[d,i]));
-  const lines=L.map(r=>[di.get(r[0]),id('shift',r[1]),id('stn',r[2]),id('cat',r[3]),id('mid',r[4]),id('brand',r[5]),id('prod',r[6]),id('country',r[7]),r[8],r[9],r[10],r[11],id('oid',r[12]),id('series',r[13]||'')]);
+  const lines=L.map(r=>[di.get(r[0]),id('shift',r[1]),id('stn',r[2]),id('cat',r[3]),id('mid',r[4]),id('brand',r[5]),id('prod',r[6]),id('country',r[7]),r[8],r[9],r[10],r[11],id('oid',r[12]),id('series',r[13]||''),id('staff',r[14]||'')]);
   return{dates,dict,lines};
 }
 function fail(e){
@@ -1030,4 +1233,5 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .tmx{display:flex;gap:3px;font-size:9.5px;letter-spacing:-.3px;color:var(--mut);margin-top:3px}.tmx span{flex:1;text-align:center;min-width:0}
 .tmh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 6px;font-size:14px}.tmh small{color:var(--mut);font-size:12px}
 .tmchip{border-radius:14px;padding:8px 10px;text-align:center;margin-top:6px}.tmchip small{display:block;font-size:12px;color:var(--mut)}.tmchip b{display:block;font-size:17px}.tmchip span{font-size:12.5px;color:var(--mut)}
+ul.adv,ol.adv{margin:6px 0 12px;padding-left:20px;font-size:14px;line-height:1.7}ul.adv li.sub{list-style:none;margin-left:-4px;color:#6b604f;font-size:13px}
 </style></body></html>
