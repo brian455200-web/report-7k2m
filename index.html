@@ -937,6 +937,15 @@ function viewFlow(L,P){
     s+=`<g transform="translate(${pl},${Hh+26})"><line x1=0 x2=16 y1=0 y2=0 stroke="#e0a82e" stroke-dasharray="3 3"/><text x=20 y=3 font-size=9 fill="#5a4a30">日班｜夜班分界（15:00）</text></g></svg>`;
     const d=document.createElement('div');d.innerHTML=s;return h('div',{class:'card pc'},h('b',null,title),d);
   };
+  const hourBars=()=>{
+    const pv=hours.map((x,i)=>avgAt('cur',i,'p')),av=hours.map((x,i)=>avgAt('cur',i,'a'));
+    const mp=Math.max(1,...pv.filter(v=>v!=null)),ma=Math.max(1,...av.filter(v=>v!=null));
+    const cmp=(i,m)=>{const c=avgAt('cur',i,m),o=avgAt('lm',i,m);if(c==null||o==null||!(o>0))return null;const r=(c/o-1)*100;return h('small',{class:r>=0?'up':'dn'},'比上月 '+(r>=0?'▲':'▼')+Math.abs(r).toFixed(0)+'%')};
+    const cell=(v,mx,col,i,m)=>h('td',null,v==null?'—':h('div',{class:'hbar'},h('i',{style:'width:'+Math.max(2,v/mx*100)+'%;background:'+col}),h('b',null,n0(v))),cmp(i,m));
+    const rows=hours.map((x,i)=>{if(pv[i]==null&&av[i]==null)return null;
+      return h('tr',{class:x===15?'hsp':''},h('td',null,String(x).padStart(2,'0')+':00'),cell(pv[i],mp,'#cfe3de',i,'p'),cell(av[i],ma,'#e6c98f',i,'a'))}).filter(Boolean);
+    return h('div',{class:'card pc'},h('table',{class:'hb'},h('thead',null,h('tr',null,h('th',null,'時段'),h('th',null,'C區旅客（人）'),h('th',null,'業績（元）'))),h('tbody',null,rows)),h('div',{class:'hint'},'數字是「平均一天」在該鐘點的值；橫條越長數字越大；虛線上方是日班、下方是夜班。'));
+  };
   const hr=(lab,i0,i1)=>{ // 小計列
     const sub=PK.map(k=>pf(k,i0,i1));return{lab,sub};};
   const mt=metric;
@@ -966,7 +975,7 @@ function viewFlow(L,P){
   const adv=flowAdvice(L,P,ix,off,pf,HF,hours);
   return[mkSeg([['日班','日班'],['夜班','夜班'],['全日','全日']],sel,v=>S.ui.flowSel=v).classList?null:null,cfg,seg,
     secN(0,'日班／夜班人流總覽','比較小字＝本月相對該期間；成交率為百分點',t1),
-    secN(1,'各時段分析（平均一天）','黃色虛線為 15:00 日夜班分界',chart('p','C區旅客（人／小時）'),chart('a','業績（元／小時）'),mseg,t2),
+    secN(1,'各時段分析（平均一天）','每個鐘點的實際數字；黃虛線為 15:00 日夜班分界',hourBars(),mseg,t2),
     secN(2,'每日（本月）',sel,t3),
     mainSec,
     adv].filter(Boolean);
@@ -1318,4 +1327,5 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .tmchip{border-radius:14px;padding:8px 10px;text-align:center;margin-top:6px}.tmchip small{display:block;font-size:12px;color:var(--mut)}.tmchip b{display:block;font-size:17px}.tmchip span{font-size:12.5px;color:var(--mut)}
 ul.adv,ol.adv{margin:6px 0 12px;padding-left:20px;font-size:14px;line-height:1.7}ul.adv li.sub{list-style:none;margin-left:-4px;color:#6b604f;font-size:13px}
 ol.gls{margin:0;padding:0;list-style:decimal inside}ol.gls li.gl{padding:7px 0;border-top:1px solid var(--line,#eadfcc);font-size:14px}.gl .gn{display:inline;font-weight:600}.gl .gx{margin-top:2px;padding-left:1.4em;font-size:13px}.gl .gx small{color:#8a7e6c}
+table.hb{width:100%;border-collapse:collapse;font-size:13px}table.hb th{color:#8a7e6c;font-weight:500;font-size:12px;text-align:right;padding:5px 4px}table.hb th:first-child,table.hb td:first-child{text-align:left;font-weight:600;width:16%}table.hb td{padding:4px;text-align:right;vertical-align:top}.hbar{position:relative;height:22px;border-radius:5px;background:#f3eee3;overflow:hidden;text-align:right}.hbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.hbar b{position:relative;padding-right:6px;font-size:13px;line-height:22px;font-weight:600}table.hb small{display:block;font-size:10.5px;margin-top:1px}table.hb tr.hsp td{border-top:2px dashed #e0a82e}
 </style></body></html>
