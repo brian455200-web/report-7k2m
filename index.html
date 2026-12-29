@@ -394,7 +394,14 @@ const sec=(t,d,...k)=>h('section',{class:'sec'},h('h2',null,t),d?h('p',null,d):n
 
 /* ---------- 各分頁 ---------- */
 const NUM='一二三四五六七八九';
-const secN=(i,t,d,...k)=>h('section',{class:'sec'},h('h2',{class:'h2n'},h('i',null,NUM[i]+'、'),t,d?h('span',{class:'tag'},d):null),...k);
+const foldSec=(key,defOpen,head,kids,cls)=>{
+  const isO=()=>{const v=(S.ui.open||{})[key];return v===undefined?defOpen:v};
+  const body=h('div',{class:'sbody'},...kids);body.hidden=!isO();
+  const hd=h('h2',{class:'h2n fold',role:'button',tabindex:'0','aria-expanded':String(isO())},...head,h('span',{class:'chev','aria-hidden':'true'},'▾'));
+  const tg=()=>{S.ui.open=Object.assign({},S.ui.open);S.ui.open[key]=!isO();body.hidden=!isO();hd.setAttribute('aria-expanded',String(isO()))};
+  hd.addEventListener('click',tg);hd.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}});
+  return h('section',{class:'sec'},hd,body)};
+const secN=(i,t,d,...k)=>foldSec(S.tab+':'+t.replace(/（.*/,''),i===0,[h('i',null,NUM[i]+'、'),t,d?h('span',{class:'tag'},d):null],k);
 const dtri=v=>isFinite(v)?h('small',{class:v>=0?'up':'dn',style:'font-weight:700'},(v>=0?'▲':'▼')+Math.abs(v*100).toFixed(1)+'%'):null;
 const COLS=[['cur','本月'],['lm','上月同期'],['ly','去年同期'],['wk','本週'],['lw','上週同期']];
 const thp=(l,sub)=>h('th',null,l,sub?h('small',null,sub):null);
@@ -904,8 +911,8 @@ function viewFlow(L,P){
     {l:'日均業績',get:k=>V[k].da,f:n0,dl:1},
     {l:'銷售筆數',get:k=>V[k].hasSales?V[k].o:null,f:n0,dl:1},
     {l:'銷售件數',get:k=>V[k].hasSales?V[k].q:null,f:n0,dl:1},
-    {l:'提袋率（成交率）',sub:'筆數 ÷ 旅客',get:k=>V[k].rate,f:v=>(v*100).toFixed(1)+'%',pt:1},
-    {l:'人均消費',sub:'業績 ÷ 旅客',get:k=>V[k].pc,f:v=>v.toFixed(1),dl:1},
+    {l:'成交率',sub:'筆數 ÷ 旅客',get:k=>V[k].rate,f:v=>(v*100).toFixed(1)+'%',pt:1},
+    {l:'購買值',sub:'業績 ÷ 旅客',get:k=>V[k].pc,f:v=>v.toFixed(1),dl:1},
     {l:'人均件數',sub:'件數 ÷ 旅客',get:k=>V[k].pq,f:v=>v.toFixed(3),dl:1},
     {l:'客單價',sub:'業績 ÷ 筆數',get:k=>V[k].aov,f:n0,dl:1},
     {l:'件單價',sub:'業績 ÷ 件數',get:k=>V[k].upp,f:n0,dl:1},
@@ -920,7 +927,7 @@ function viewFlow(L,P){
   const hours=[];for(let x=4;x<=23;x++)hours.push(x);
   const HF={};PK.forEach(k=>HF[k]=hours.map(x=>pf(k,x,x)));
   const metric=['p','a','rate','pc'].includes(S.ui.flowMet)?S.ui.flowMet:'p';
-  const MET={p:['旅客',v=>n0(v),0],a:['業績',v=>n0(v),0],rate:['成交率',v=>(v*100).toFixed(1)+'%',1],pc:['人均消費',v=>v.toFixed(1),0]};
+  const MET={p:['旅客',v=>n0(v),0],a:['業績',v=>n0(v),0],rate:['成交率',v=>(v*100).toFixed(1)+'%',1],pc:['購買值',v=>v.toFixed(1),0]};
   const val=(k,i,m)=>{const e=HF[k][i];if(m==='a')return e.hasSales?e.a:null;if(m==='p')return e.ok?e.p:null;return e[m]};
   const avgAt=(k,i,m)=>{const e=HF[k][i];if(m==='p')return e.ok?e.p/e.pDays:null;if(m==='a')return e.hasSales?e.a/e.days:null;return null};
   const chart=(m,title)=>{
@@ -969,7 +976,7 @@ function viewFlow(L,P){
     const cs=[['上月',addM(d,-1)],['去年',addM(d,-12)],['上週',addD(d,-7)]].map(([n,x])=>{const g=cmpD(x);return g?h('small',{class:f.a>=g.a?'up':'dn'},n+' '+(f.a>=g.a?'▲':'▼')+Math.abs((f.a/g.a-1)*100).toFixed(1)+'%'):null});
     const rt=f.p>0?f.o/f.p:null,pc=f.p>0?f.a/f.p:null;
     return h('tr',null,h('td',null,md(d)+'（'+wn[pdt(d).getDay()]+'）'),h('td',null,f.p!=null?n0(f.p):'—'),h('td',null,n0(f.a),...cs),h('td',null,rt!=null?(rt*100).toFixed(1)+'%':'—'),h('td',null,pc!=null?pc.toFixed(1):'—'))}).filter(Boolean);
-  const t3=h('div',{class:'card sc'},h('table',{class:'st'},h('thead',null,h('tr',null,thp('日期'),thp('C區旅客'),thp('業績','與上月／去年／上週同日比'),thp('成交率'),thp('人均消費'))),h('tbody',null,drows)));
+  const t3=h('div',{class:'card sc'},h('table',{class:'st'},h('thead',null,h('tr',null,thp('日期'),thp('C區旅客'),thp('業績','與上月／去年／上週同日比'),thp('成交率'),thp('購買值'))),h('tbody',null,drows)));
   /* 四、分析與策略 */
   const mainSec=mainFlow(ix,P);
   const adv=flowAdvice(L,P,ix,off,pf,HF,hours);
@@ -1012,9 +1019,9 @@ function flowAdvice(L,P,ix,off,pf,HF,hours){
   const cur=['日班','夜班'].map(s=>{const[a,b]=FH[s];return{s,a,b,V:Object.fromEntries(PK.map(k=>[k,pf(k,a,b)]))}});
   const now=[],rec=[];
   for(const c of cur){const v=c.V.cur;if(!v.hasSales)continue;
-    now.push(h('li',null,h('b',null,c.s+'：'),v.ok?'C區旅客 '+n0(v.p)+' 人、':'',' 業績 '+n0(v.a)+' 元'+(v.ok?'，提袋率 '+fmt(v.rate)+'、人均消費 '+v.pc.toFixed(1)+' 元':'')+'、客單價 '+n0(v.aov)+' 元。'));
+    now.push(h('li',null,h('b',null,c.s+'：'),v.ok?'C區旅客 '+n0(v.p)+' 人、':'',' 業績 '+n0(v.a)+' 元'+(v.ok?'，成交率 '+fmt(v.rate)+'、購買值 '+v.pc.toFixed(1)+' 元':'')+'、客單價 '+n0(v.aov)+' 元。'));
     for(const [k,n] of [['lm','上月同期'],['ly','去年同期']]){const o=c.V[k];if(!o.hasSales)continue;
-      now.push(h('li',{class:'sub'},c.s+'比'+n+'：'+(v.ok&&o.ok?'旅客 '+chg(v.p,o.p)+'、':'')+'業績 '+chg(v.a,o.a)+(v.ok&&o.ok?'、提袋率 '+((v.rate-o.rate)*100>=0?'+':'')+((v.rate-o.rate)*100).toFixed(2)+'pt':'')+'。'))}
+      now.push(h('li',{class:'sub'},c.s+'比'+n+'：'+(v.ok&&o.ok?'旅客 '+chg(v.p,o.p)+'、':'')+'業績 '+chg(v.a,o.a)+(v.ok&&o.ok?'、成交率 '+((v.rate-o.rate)*100>=0?'+':'')+((v.rate-o.rate)*100).toFixed(2)+'pt':'')+'。'))}
     const w=c.V.wk,lw=c.V.lw;if(w.hasSales&&lw.hasSales)now.push(h('li',{class:'sub'},c.s+'本週（'+rg(P.wk)+'）比上週同期：'+(w.ok&&lw.ok?'旅客 '+chg(w.p,lw.p)+'、':'')+'業績 '+chg(w.a,lw.a)+'。'));
     // 最高業績時段
     let bi=-1,bv=0;hours.forEach((x,i)=>{if(x>=c.a&&x<=c.b){const e=HF.cur[i];if(e.hasSales&&e.a/e.days>bv){bv=e.a/e.days;bi=i}}});
@@ -1024,15 +1031,15 @@ function flowAdvice(L,P,ix,off,pf,HF,hours){
       if(pu>0&&au<0){rec.push(h('li',null,h('b',null,c.s+'業績跟不上人流'),'（比'+n+'旅客 '+chg(v.p,o.p)+'、業績 '+chg(v.a,o.a)+'）：旅客有來但沒買，建議加強主動招呼、試飲試吃與明顯的促銷陳列。'));break}}}
     // 潛力時段：旅客多、成交率低於該班平均
     const cand=hours.map((x,i)=>({x,e:HF.cur[i]})).filter(o=>o.x>=c.a&&o.x<=c.b&&o.e.ok&&o.e.rate!=null&&v.rate!=null&&o.e.rate<v.rate).sort((p,q)=>q.e.p/q.e.pDays-p.e.p/p.e.pDays).slice(0,3);
-    if(cand.length)rec.push(h('li',null,h('b',null,c.s+'潛力時段：'),cand.map(o=>String(o.x).padStart(2,'0')+':00（旅客 '+n0(o.e.p/o.e.pDays)+'／小時、提袋率 '+fmt(o.e.rate)+'）').join('、')+'。旅客多但成交偏低，建議這些時段多排一位同仁、提前補貨並安排主推商品。'));
+    if(cand.length)rec.push(h('li',null,h('b',null,c.s+'潛力時段：'),cand.map(o=>String(o.x).padStart(2,'0')+':00（旅客 '+n0(o.e.p/o.e.pDays)+'／小時、成交率 '+fmt(o.e.rate)+'）').join('、')+'。旅客多但成交偏低，建議這些時段多排一位同仁、提前補貨並安排主推商品。'));
   }
   const dn=cur[0].V.cur,nn=cur[1].V.cur;
-  if(dn.ok&&nn.ok&&dn.pc&&nn.pc&&Math.abs(dn.pc-nn.pc)/Math.max(dn.pc,nn.pc)>.08){const lo=dn.pc<nn.pc?'日班':'夜班';rec.push(h('li',null,h('b',null,lo+'人均消費較低'),'（日班 '+dn.pc.toFixed(1)+'、夜班 '+nn.pc.toFixed(1)+' 元）：可在'+lo+'組合優惠、第二件折扣，提高每位旅客的消費。'))}
+  if(dn.ok&&nn.ok&&dn.pc&&nn.pc&&Math.abs(dn.pc-nn.pc)/Math.max(dn.pc,nn.pc)>.08){const lo=dn.pc<nn.pc?'日班':'夜班';rec.push(h('li',null,h('b',null,lo+'購買值較低'),'（日班 '+dn.pc.toFixed(1)+'、夜班 '+nn.pc.toFixed(1)+' 元）：可在'+lo+'組合優惠、第二件折扣，提高每位旅客的消費。'))}
   // 排班：旅客尖峰
   const pk=hours.map((x,i)=>({x,v:HF.cur[i].ok?HF.cur[i].p/HF.cur[i].pDays:0})).sort((a,b)=>b.v-a.v).slice(0,3).map(o=>o.x).sort((a,b)=>a-b);
   if(pk.length&&HF.cur.some(e=>e.ok))rec.push(h('li',null,h('b',null,'排班對準人流：'),'依上方「各時段分析」，把人力集中在旅客尖峰前 1 小時到尖峰結束（目前尖峰約 '+pk.map(x=>String(x).padStart(2,'0')+':00').join('、')+'），離峰時段安排補貨與整理陳列。'));
   if(!now.length)return null;
-  return h('section',{class:'sec'},h('div',{class:'card pc',style:'border-left:4px solid #c9a038'},h('h2',{style:'margin:0 0 6px;font-size:18px'},'業績分析與策略'),h('b',null,'現況分析'),h('ul',{class:'adv'},now),rec.length?h('b',null,'建議策略'):null,rec.length?h('ol',{class:'adv'},rec):null,h('div',{class:'hint'},'以上由系統依目前數據自動整理，請搭配現場狀況判斷。')));
+  return foldSec('flow:業績分析與策略',true,[h('span',null,'業績分析與策略')],[h('div',{class:'card pc',style:'border-left:4px solid #c9a038'},h('b',null,'現況分析'),h('ul',{class:'adv'},now),rec.length?h('b',null,'建議策略'):null,rec.length?h('ol',{class:'adv'},rec):null,h('div',{class:'hint'},'以上由系統依目前數據自動整理，請搭配現場狀況判斷。'))]);
 }
 
 
@@ -1057,10 +1064,10 @@ function growthSection(L,P){
     :mode==='l'?[h('b',null,n0(r.o)),h('small',null,' 本月 0')]:[h('b',null,n0(r.c)),h('small',null,' 上期 0')]));
   const box=(t,cls,arr,mode,empty)=>h('div',{style:'margin-top:14px'},h('div',{style:'font-weight:700;margin-bottom:4px'},t),arr.length?h('ol',{class:'gls'},arr.map(r=>li(r,mode))):h('div',{class:'hint'},empty));
   const seg=h('div',{class:'seg ns',role:'tablist','aria-label':'比較期間'},[['lm','比上月同期'],['ly','比去年同期']].map(([v,t])=>h('button',{class:'segb',role:'tab','aria-selected':String(v===cmpK),onclick:()=>{S.ui.gcmp=v;lsSet('ui',JSON.stringify(S.ui));render(true)}},t)));
-  return h('section',{class:'sec'},h('h2',{class:'h2n'},'成長與衰退前 5 名',h('span',{class:'tag'},DN[U.dim]+'・'+(U.shift||'全部班別')+'・金額')),seg,
+  return foldSec('item:成長與衰退前 5 名',false,[h('span',null,'成長與衰退前 5 名'),h('span',{class:'tag'},DN[U.dim]+'・'+(U.shift||'全部班別')+'・金額')],[seg,
     h('div',{class:'card pc'},h('div',{class:'hint'},'本月 '+rg(P.cur)+' 對 '+cmpL+' '+rg(P[cmpK])+'；依「排行對象」與班別而定，往下一層看就會跟著換。'),
       box('📈 成長前 5 名','up',grow,'g','沒有成長的項目'),box('📉 衰退前 5 名','dn',fall,'g','沒有衰退的項目'),
-      box('🚫 流失（上期有賣、本月沒賣）','dn',lost,'l','沒有流失的項目'),box('🆕 新增（上期沒賣、本月有賣）','up',neu,'n','沒有新增的項目')));
+      box('🚫 流失（上期有賣、本月沒賣）','dn',lost,'l','沒有流失的項目'),box('🆕 新增（上期沒賣、本月有賣）','up',neu,'n','沒有新增的項目'))]);
 }
 const VIEWS={home:viewHome,shift:viewShift,item:viewItem,time:viewTime,flow:viewFlow,admin:viewAdmin};
 function go(t){S.tab=t;lsSet('tab',t);render();$('#main').scrollTop=0}
@@ -1328,4 +1335,5 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 ul.adv,ol.adv{margin:6px 0 12px;padding-left:20px;font-size:14px;line-height:1.7}ul.adv li.sub{list-style:none;margin-left:-4px;color:#6b604f;font-size:13px}
 ol.gls{margin:0;padding:0;list-style:decimal inside}ol.gls li.gl{padding:7px 0;border-top:1px solid var(--line,#eadfcc);font-size:14px}.gl .gn{display:inline;font-weight:600}.gl .gx{margin-top:2px;padding-left:1.4em;font-size:13px}.gl .gx small{color:#8a7e6c}
 table.hb{width:100%;border-collapse:collapse;font-size:13px}table.hb th{color:#8a7e6c;font-weight:500;font-size:12px;text-align:right;padding:5px 4px}table.hb th:first-child,table.hb td:first-child{text-align:left;font-weight:600;width:16%}table.hb td{padding:4px;text-align:right;vertical-align:top}.hbar{position:relative;height:22px;border-radius:5px;background:#f3eee3;overflow:hidden;text-align:right}.hbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.hbar b{position:relative;padding-right:6px;font-size:13px;line-height:22px;font-weight:600}table.hb small{display:block;font-size:10.5px;margin-top:1px}table.hb tr.hsp td{border-top:2px dashed #e0a82e}
+.fold{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;position:relative;padding-right:34px;min-height:36px}.fold .chev{position:absolute;right:4px;top:50%;margin-top:-14px;width:28px;height:28px;border-radius:50%;background:#efe7d6;color:#5a4a30;font-size:15px;line-height:28px;text-align:center;transition:transform .2s}.fold[aria-expanded=false] .chev{transform:rotate(-90deg)}.sbody[hidden]{display:none}
 </style></body></html>
