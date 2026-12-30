@@ -452,14 +452,14 @@ function coreCards(L,P,filt,tg,sel){
     const sg=v=>(v>=0?'+':'−')+n0(Math.abs(v));
     diag=[h('b',null,sel+'業績比上月同期 '+(d>=0?'增加 ':'減少 ')+n0(Math.abs(d))+'（'+(d>=0?'+':'−')+(Math.abs(c.a/l.a-1)*100).toFixed(1)+'%）。'),
       h('div',{style:'margin-top:4px'},'筆數 '+(c.o>=l.o?'增加':'減少')+' '+Math.abs((c.o/l.o-1)*100).toFixed(1)+'%，影響 '+sg(ef1)+'；客單價 '+(c.aov>=l.aov?'增加':'減少')+' '+Math.abs((c.aov/l.aov-1)*100).toFixed(1)+'%，影響 '+sg(ef2)+'。'),
-      h('div',{style:'margin-top:4px;color:var(--mut)'},'主要原因是「'+(big?(c.o>=l.o?'買的人變多':'買的人變少'):(c.aov>=l.aov?'每個人買得更多':'每個人買得更少'))+'」。')];
+      h('div',{style:'margin-top:4px;color:var(--mut)'},'主要原因是「'+(big?(c.o>=l.o?'購買筆數變多':'購買筆數變少'):(c.aov>=l.aov?'每筆購買金額變高':'每筆購買金額變低'))+'」。')];
   }else diag=[h('b',null,'上月同期沒有足夠資料，無法拆解業績變化。')];
   const card=(t,val,sub,ar,hint)=>h('div',{class:'cc'},h('small',null,t),h('div',{class:'cc-v'},val),ar,h('div',{class:'cc-h'},hint));
   const hasRate=AS.any&&AS.cur&&AS.cur.rate!=null;
   const cards=[
-    card('銷售筆數',n0(c.o),'',arrow(chg(c.o,l.o)),'有幾個人下單（同一張單算 1 筆）'),
+    card('銷售筆數',n0(c.o),'',arrow(chg(c.o,l.o)),'有幾筆購買（同一張銷售單算 1 筆）'),
     card('客單價',n0(c.aov),'',arrow(chg(c.aov,l.aov)),'每筆平均花多少錢＝業績 ÷ 筆數'),
-    hasRate?card('成交率',(AS.cur.rate*100).toFixed(2)+'%','',(AS.lm&&AS.lm.rate!=null)?arrow(chg(AS.cur.rate,AS.lm.rate)):arrow(NaN),'旅客裡有多少人買＝筆數 ÷ 旅客數'):card('件單價',n0(c.a/c.q),'',arrow(chg(c.a/c.q,l.a/l.q)),'每件平均多少錢＝業績 ÷ 件數'),
+    hasRate?card('成交率',(AS.cur.rate*100).toFixed(2)+'%','',(AS.lm&&AS.lm.rate!=null)?arrow(chg(AS.cur.rate,AS.lm.rate)):arrow(NaN),'旅客裡有多少比例購買＝筆數 ÷ 旅客數'):card('件單價',n0(c.a/c.q),'',arrow(chg(c.a/c.q,l.a/l.q)),'每件平均多少錢＝業績 ÷ 件數'),
     card('串聯率',isFinite(c.lk)?c.lk.toFixed(2):'—','',arrow(chg(c.lk,l.lk)),'一筆平均買幾件＝件數 ÷ 筆數')];
   const full=h('details',{class:'det'},h('summary',null,'完整指標表（要查細節再展開）'),h('div',{class:'hint'},'左右滑動可看上月同期、去年同期、本週、上週同期。'),coreTable(L,P,filt,0,sel));
   return h('div',null,h('div',{class:'card pc',style:'border-left:4px solid #c9a038'},h('div',{style:'font-size:15px;font-weight:800;margin-bottom:4px'},'業績變化原因',h('small',{style:'font-weight:500;font-size:12px;color:var(--mut);margin-left:8px'},'與上月同期比較')),...diag),h('div',{class:'ccg'},cards),full);
@@ -1492,7 +1492,7 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .hbar i{font-style:normal!important}.pcb{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:800;font-size:14px;font-style:normal;font-variant-numeric:tabular-nums;vertical-align:1px}.pcb.bad{background:#fbe0dc;color:#b3261e}.pcb.ok{background:#dcf0e3;color:#1b7a43}.pcb.dk{background:#ece6d8;color:var(--ink)}.hbar .in{font-size:14px!important;font-weight:800!important}
 .gl b.pcb,.gl .pcb{display:inline-block!important;font-size:14px!important;width:auto}
 .gl .glg b.dleft{font-size:34px!important;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.gl .du{font-size:16px;font-weight:700}
-.ccg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.cc{background:var(--card,#fffdf7);border-radius:16px;padding:12px 14px;box-shadow:0 1px 6px rgba(80,60,20,.08)}.cc small{display:block;color:var(--mut);font-size:12.6px}.cc-v{font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0}.cc-d{font-weight:800;font-size:14px}.cc-d.up{color:var(--ok)}.cc-d.dn{color:var(--bad)}.cc-d small{display:inline;font-weight:500;font-size:11.5px;color:var(--mut)}.cc-n{font-size:12px;color:var(--mut)}.cc-h{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.4}
+.ccg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.cc{min-width:0;overflow-wrap:anywhere;background:var(--card,#fffdf7);border-radius:16px;padding:12px 14px;box-shadow:0 1px 6px rgba(80,60,20,.08)}.cc small{display:block;color:var(--mut);font-size:12.6px}.cc-v{font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0}.cc-d{font-weight:800;font-size:14px}.cc-d.up{color:var(--ok)}.cc-d.dn{color:var(--bad)}.cc-d small{display:inline;font-weight:500;font-size:11.5px;color:var(--mut)}.cc-n{font-size:12px;color:var(--mut)}.cc-h{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.4}
 .gl{padding:16px}.glt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.glh{margin:0;font-size:18px}.glr{font-size:13px;color:var(--mut);font-weight:700}
 .gst{margin:10px 0 6px;font-size:26px;font-weight:800;line-height:1.2}.gst small{display:block;font-size:12.6px;font-weight:500;color:var(--mut);margin-top:2px}
 .gst.gbad{color:var(--bad)}.gst.gok{color:var(--ok)}
