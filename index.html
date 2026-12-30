@@ -297,6 +297,17 @@ function goalCard(L,P,only){
   const cell=(l,v,e,cls)=>h('div',null,h('small',null,l),h('b',{class:cls||''},v),e?h('em',null,e):null);
   const nextD=left>0?md(addD(P.R,1)):'';
   const status=hit?h('div',{class:'gst gok'},'本月目標已達成'):h('div',{class:'gst '+(behind?'gbad':'gok')},behind?'目前落後 '+n0(-a.gap):'目前超前 '+n0(a.gap),h('small',null,'與時間進度比（'+P.day+'/'+P.dim+' 天，應達 '+n0(a.exp)+'）'));
+  const rt=Math.min(a.rate,1)*100,pg=Math.min(P.prog,1)*100;
+  const hero=h('div',{class:'hero'},
+    h('div',{class:'hg'},h('div',null,h('small',null,'早班目標'),h('b',{class:'hb'},n0(tg))),h('div',null,h('small',null,'已達成 ',h('span',{class:'pcb '+(hit?'ok':behind?'bad':'ok')},pc1(a.rate))),h('b',{class:'hb '+(hit?'ok':behind?'bad':'ok')},n0(a.c)))),
+    h('div',{class:'hbt'},h('span',null,'目標 ',h('b',null,n0(tg)))),
+    h('div',{class:'hbar'},
+      h('i',{class:'f '+(behind&&!hit?'b':'o'),style:'width:'+rt+'%'},h('span',{class:'in'},'已達成 '+pc1(a.rate))),
+      behind&&!hit?h('i',{class:'gap',style:'left:'+rt+'%;width:'+Math.max(pg-rt,0)+'%'}):null,
+      h('u',{style:'left:'+pg+'%'})),
+    h('div',{class:'hbb'},behind&&!hit?h('span',{class:'lag',style:'right:'+(100-pg)+'%'},'落後 '+n0(-a.gap)+' ▲'):null,h('span',{class:'tm',style:'left:'+Math.min(pg,78)+'%'},pg>78?'':'')),
+    h('div',{class:'hleg'},h('span',null,h('s',{class:'k1'}),'已達成'),behind&&!hit?h('span',null,h('s',{class:'k2'}),'落後'):null,h('span',null,h('s',{class:'k3'}),'時間進度 ',h('b',{class:'pcb dk'},pc1(P.prog)),'（第 '+P.day+' 天，應達 '+n0(a.exp)+'）')),
+    hit?h('div',{class:'hst ok'},'本月目標已達成'):(behind?null:h('div',{class:'hst ok'},'目前超前 '+n0(a.gap))));
   const shifts=only?[]:SH.map(s=>({s,t:target(P.ym,s)})).filter(x=>x.t>0).map(x=>({s:x.s,...calc(x.t,x.s)}));
   const shTable=shifts.length?h('div',{class:'tw'},h('table',{class:'gtb'},h('thead',null,h('tr',null,['班別','還差','每日還需','今日差'].map(x=>h('th',null,x)))),
     h('tbody',null,shifts.map(x=>h('tr',null,h('td',null,x.s),h('td',null,x.rest>0?n0(x.rest):'達標'),h('td',null,x.rest>0&&isFinite(x.need)?n0(x.need):'—'),h('td',{class:x.tdiff<0?'neg':'pos'},sgn(x.tdiff))))))):null;
@@ -308,12 +319,12 @@ function goalCard(L,P,only){
     h('div',{class:'tw'},h('table',{class:'gtb'},h('thead',null,h('tr',null,['日期','業績','達成率','當日差','累計差'].map(x=>h('th',null,x)))),h('tbody',null,rows.reverse()))),
     h('div',{class:'hint'},'每日目標＝月目標 ÷ '+P.dim+' 天。達成率＝當日業績 ÷ 每日目標；當日差＝當日業績 − 每日目標；累計差＝累計業績 − 每日目標 × 已過天數。'));
   return h('div',{class:'card pc gl'},
-    h('div',{class:'glt'},h('h2',{class:'glh'},ttl),h('span',{class:'glr'},left>0?'剩 '+left+' 天':'本月最後一天')),
-    status,tm,
-    h('div',{class:'glg'},cell(only?only+'目標':'本月目標',n0(tg)),cell('已達成',n0(a.c),pc1(a.rate)),cell('還差',hit?'達標':n0(a.rest)),cell('剩餘天數',left+' 天',left>0?'到 '+md(P.ym+'-'+String(P.dim).padStart(2,'0')):'')),
+    h('div',{class:'glt'},h('h2',{class:'glh'},ttl),h('span',{class:'glr',style:'color:hsl('+Math.round(125*Math.pow(Math.min(left/9,1),2))+',78%,40%)'},left>0?'剩 '+left+' 天':'本月最後一天')),
+    only?hero:status,only?null:tm,
+    only?h('div',{class:'glg'},cell('還差',hit?'達標':n0(a.rest)),h('div',null,h('small',null,'剩餘天數'),h('b',{class:'dleft',style:'color:hsl('+Math.round(125*Math.pow(Math.min(left/9,1),2))+',78%,40%)'},left,h('span',{class:'du'},' 天')),left>0?h('em',null,'到 '+md(P.ym+'-'+String(P.dim).padStart(2,'0'))):null)):h('div',{class:'glg'},cell(only?only+'目標':'本月目標',n0(tg)),cell('已達成',n0(a.c),pc1(a.rate)),cell('還差',hit?'達標':n0(a.rest)),cell('剩餘天數',left+' 天',left>0?'到 '+md(P.ym+'-'+String(P.dim).padStart(2,'0')):'')),
     h('div',{class:'gld'},
       h('div',null,h('small',null,'資料日（'+md(P.R)+'）'+(only?only:'')+'當日業績'),h('b',null,n0(a.today)),h('em',{class:a.tdiff<0?'neg':'pos'},'每日目標 '+n0(a.std)+'，'+(a.tdiff<0?'差 '+n0(-a.tdiff):'多 '+n0(a.tdiff)))),
-      h('div',null,h('small',null,left>0?nextD+' 起每天還需':'剩餘每日還需'),h('b',null,hit?'已達標':(left>0?n0(a.need):'—')),h('em',null,hit?'':(left>0&&a.std>0?'約每日目標的 '+Math.round(a.need/a.std*100)+'%':'')))),
+      h('div',null,h('small',null,left>0?nextD+' 起每天還需':'剩餘每日還需'),h('b',null,hit?'已達標':(left>0?n0(a.need):'—')),h('em',null,hit?'':(left>0&&a.std>0?['約每日目標的 ',h('b',{class:'pcb '+(a.need>a.std*1.05?'bad':'ok')},Math.round(a.need/a.std*100)+'%')]:'')))),
     shTable?h('div',{class:'gls'},h('small',null,'日班、夜班各自'),shTable):null,
     daily);
 }
@@ -606,7 +617,8 @@ function viewHome(L,P){
     h('small',{style:'color:var(--mut)'},'整店業績（早班＋晚班）'),
     h('div',{class:'gv',style:'font-size:32px!important;line-height:1.1;margin:4px 0'},n0(all.cur.a)),
     h('div',{class:'hint'},'日均 '+n0(all.cur.a/Math.max(P.day,1))+'・資料至 '+slash(P.R)),extra);
-  return[totalCard,dtg>0?goalCard(L,P,'日班'):goalCard(L,P),
+  const dInfo=h('div',{class:'card pc',style:'padding:12px 16px'},h('div',{class:'row',style:'gap:14px;justify-content:space-between'},h('div',null,h('small',{style:'color:var(--mut)'},'早班 本月業績'),h('b',{style:'display:block;font-size:17px'},n0(de.cur.a))),h('div',null,h('small',{style:'color:var(--mut)'},'日均'),h('b',{style:'display:block;font-size:17px'},n0(de.cur.a/Math.max(P.day,1))))),dExtra,h('div',{class:'hint'},'資料至 '+slash(P.R)));
+  return[dtg>0?goalCard(L,P,'日班'):totalCard,dtg>0?dInfo:null,dtg>0?null:goalCard(L,P),
     h('div',{class:'sgrid'},cards),
     h('div',{class:'hint'},'資料至 '+slash(P.R)+'・'+P.day+'/'+P.dim+' 天。更詳細的數字、大類、TOP5 在「班別」分頁，依日班、夜班分開看。')];
 }
@@ -733,11 +745,14 @@ function viewAdmin(L,P){
     const inp=(lab,val,f,ph)=>h('label',{class:'f'},lab,h('input',{type:'number',inputmode:'numeric',min:'0',value:val||'',placeholder:ph||'',onchange:e=>{const T=S.settings.targets[ym]=S.settings.targets[ym]||{};f(T,+e.target.value||0);save();render(true)}}));
     const cs=catSum(t);
     return h('div',{style:'display:flex;flex-direction:column;gap:12px'},
-      inp('整月目標（元）',t.total,(T,v)=>{T.total=v},'例如 20500000'),
-      h('div',{class:'frm'},CATS.map(([c,n])=>inp(c+' '+n+' 目標',(t.c||{})[c],(T,v)=>{(T.c=T.c||{})[c]=v}))),
-      cs&&t.total&&cs!==t.total?h('div',{class:'note w'},'大類目標加總 '+n0(cs)+'，和整月目標 '+n0(t.total)+' 不一樣。'):null,
-      h('div',{class:'frm'},SH.map(s=>inp(s+'目標（選填）',t[s],(T,v)=>{T[s]=v}))),
-      h('div',{class:'hint'},'整月目標與大類目標是整店的（含日班、夜班）；日班、夜班目標選填，填了才會在切到該班別時顯示達成率。'))};
+      inp('早班（日班）目標（元）',t['日班'],(T,v)=>{T['日班']=v},'例如 12200000'),
+      h('div',{class:'hint'},'只填早班目標就好。總覽和班別頁會用它算達成率、剩餘天數、每日還需。每個月到這裡改成當月數字。'),
+      h('details',{class:'det'},h('summary',null,'進階（可不填）：整店、夜班、各大類目標'),
+        h('div',{style:'display:flex;flex-direction:column;gap:12px;margin-top:10px'},
+          inp('整月目標（元，整店）',t.total,(T,v)=>{T.total=v},'沒有就不用填'),
+          inp('夜班目標（元）',t['夜班'],(T,v)=>{T['夜班']=v},'沒有就不用填'),
+          h('div',{class:'frm'},CATS.map(([c,n])=>inp(c+' '+n+' 目標',(t.c||{})[c],(T,v)=>{(T.c=T.c||{})[c]=v}))),
+          cs&&t.total&&cs!==t.total?h('div',{class:'note w'},'大類目標加總 '+n0(cs)+'，和整月目標 '+n0(t.total)+' 不一樣。'):null)))};
   const pwBox=h('form',{class:'card pc',style:'display:flex;flex-direction:column;gap:12px',onsubmit:async ev=>{ev.preventDefault();const[a,b]=[...ev.target.querySelectorAll('input')].map(x=>x.value);const m=await setPw(a,b);S.msg=m||'密碼已更新。';render(true)}},
     h('div',{class:'frm'},h('label',{class:'f'},'新密碼',h('input',{type:'password',autocomplete:'new-password',required:true})),h('label',{class:'f'},'再輸入一次',h('input',{type:'password',autocomplete:'new-password',required:true}))),
     h('div',{class:'row'},h('button',{type:'submit'},'更改密碼'),h('button',{type:'button',onclick:()=>{setUnl(false);render()}},'立即上鎖')),
@@ -1206,7 +1221,7 @@ function viewFlt(L,P){
     const pillW=(t,v,c,u)=>h('div',{style:'flex:1;background:#f3eee3;border-radius:12px;padding:8px;text-align:center'},h('small',null,t),h('div',{style:'font-size:18px;font-weight:700',class:c},v),h('small',null,u));
     const mv=h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,''),h('th',null,'預報人數'),h('th',null,'業績'),h('th',null,'購買值'))),h('tbody',null,h('tr',null,h('td',null,h('b',null,'主場 '+mg.join('/'))),h('td',null,fmt(paxM)),h('td',null,fmt(mS)),h('td',null,h('b',{class:'up'},paxM?(mS/paxM).toFixed(1):'—'))),h('tr',null,h('td',null,'非主場'),h('td',null,fmt(paxA-paxM)),h('td',null,fmt(nonA)),h('td',null,(paxA-paxM)?(nonA/(paxA-paxM)).toFixed(1):'—'))));
     const lead=h('div',{class:'card pc',style:'border-left:4px solid #c9a038'},h('b',null,'一句話結論'),h('div',{style:'margin-top:4px'},'主場占全航廈預報旅客 '+(paxA?(paxM/paxA*100).toFixed(0):0)+'%，業績占 '+(mS/sumG*100).toFixed(0)+'%；搬出主場的班機（搬走前日均）合計 '+fmt(loss)+' 元，搬進主場的班機日均 '+fmt(gain)+' 元。'+(C.est?'（用本月前後半比較）':'')));
-    s3=foldSec('flt:班機轉移與主場',false,[h('i',null,NUM[2]+'、'),'班機轉移與主場',h('span',{class:'tag'},'主場 '+mg.join('、'))],[lead,h('div',{class:'card pc'},h('b',null,'依登機區'),zt),h('div',{class:'card pc'},h('b',null,'班機轉移清單'),h('div',{style:'margin-top:6px'},h('b',null,'搬進主場（'+mi.length+'）'),mt(mi)),h('div',{style:'margin-top:10px'},h('b',null,'搬出主場（'+mo.length+'）'),mt(mo))),h('div',{class:'card pc'},h('b',null,'搬區影響額（估）'),h('div',{style:'display:flex;gap:8px;margin-top:6px'},pillW('搬走的班機（搬走前日均）','-'+fmt(loss),'dn','元／日'),pillW('搬進的班機（搬進後日均）','+'+fmt(gain),'up','元／日'))),h('div',{class:'card pc'},h('b',null,'主場 vs 非主場'),mv)])}
+    s3=foldSec('flt:班機轉移與主場',false,[h('i',null,NUM[2]+'、'),'班機轉移與主場',h('span',{class:'tag'},'主場 '+mg.join('、'))],[lead,h('div',{class:'card pc'},h('b',null,'依登機區'),zt),h('div',{class:'card pc'},h('b',null,'班機轉移清單'),(!C.est&&!C.lm.some(d=>FL.fg[d]&&Object.keys(FL.fg[d]).length))?h('div',{class:'hint',style:'color:var(--bad)'},'上月（'+md(C.lm[0])+'–'+md(C.lm[C.lm.length-1])+'）沒有班機預報，無法判斷哪些班機搬進搬出主場。到「後台」匯入上月的出境班機預報後才會顯示。'):null,h('div',{style:'margin-top:6px'},h('b',null,'搬進主場（'+mi.length+'）'),mt(mi)),h('div',{style:'margin-top:10px'},h('b',null,'搬出主場（'+mo.length+'）'),mt(mo))),h('div',{class:'card pc'},h('b',null,'搬區影響額（估）'),h('div',{style:'display:flex;gap:8px;margin-top:6px'},pillW('搬走的班機（搬走前日均）','-'+fmt(loss),'dn','元／日'),pillW('搬進的班機（搬進後日均）','+'+fmt(gain),'up','元／日'))),h('div',{class:'card pc'},h('b',null,'主場 vs 非主場'),mv)])}
   return[s1,s2,s3]}
 const VIEWS={home:viewHome,shift:viewShift,item:viewItem,time:viewTime,flow:viewFlow,flt:viewFlt,admin:viewAdmin};
 function go(t){S.tab=t;lsSet('tab',t);render();$('#main').scrollTop=0}
@@ -1255,7 +1270,7 @@ async function gatePass(){
   let saved=null;try{saved=await idbGet('state')}catch(e){S.persist=false}
   if(saved&&saved.lines&&saved.lines.length){S.L=saved.lines;S.sources=saved.sources||[];S.settings=saved.settings||defSettings();tgSeed2(S.settings);if(!S.settings.tgSeed){S.settings.tgSeed=1;const d=defTargets();for(const k in d){const o=S.settings.targets[k]||{};if(!o.total)S.settings.targets[k]=Object.assign({},d[k],o,{total:d[k].total,c:d[k].c})}}}
   else{S.settings=defSettings();try{await loadSeed()}catch(e){S.msg='內建資料載入失敗，請到後台匯入銷售明細。'}}
-  try{const f=await idbGet('flt');if(f&&f.tx&&Object.keys(f.tx).length)FL=f;else{const e=document.getElementById('flt-seed');if(e)FL=JSON.parse(e.textContent)}}catch(e){}
+  try{let sd={tx:{},ord:{},fg:{}};const e=document.getElementById('flt-seed');if(e)sd=JSON.parse(e.textContent);const f=await idbGet('flt')||{};FL={tx:Object.assign({},sd.tx,f.tx),ord:Object.assign({},sd.ord,f.ord),fg:Object.assign({},sd.fg,f.fg)}}catch(e){}
   render();
 })();
 </script>
@@ -1444,6 +1459,14 @@ nav button[aria-current="page"]{background:var(--c1);color:#fff}
 .gg .gv{margin-bottom:6px}
 .gg svg{margin-inline:auto}
 
+.hero{margin:10px 0 4px}.hg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hg small{display:block;color:var(--mut);font-size:12.6px}.hg b.hb{display:block;font-size:26px!important;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.hg b.hb.bad{color:var(--bad)}.hg b.hb.ok{color:var(--ok)}
+.hbar{position:relative;height:30px;border-radius:10px;background:var(--soft);margin:12px 0 8px;overflow:visible}.hbar i{position:absolute;top:0;bottom:0;left:0;border-radius:10px 0 0 10px}.hbar i.f.o{background:var(--ok)}.hbar i.f.b{background:var(--gold)}.hbar i.gap{border-radius:0;background:repeating-linear-gradient(135deg,rgba(192,57,43,.55) 0 4px,rgba(192,57,43,.2) 4px 8px)}.hbar u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px;text-decoration:none}.hbar .tl{position:absolute;right:8px;top:0;bottom:0;display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--mut)}
+.hleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mut)}.hleg s{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;text-decoration:none}.hleg .k1{background:var(--gold)}.hleg .k2{background:repeating-linear-gradient(135deg,rgba(192,57,43,.7) 0 3px,rgba(192,57,43,.25) 3px 6px)}.hleg .k3{background:var(--ink);width:3px;border-radius:2px}
+.hst{margin:12px 0 12px;font-size:26px;font-weight:800;line-height:1.2}.hst.bad{color:var(--bad)}.hst.ok{color:var(--ok)}.hst small{display:block;font-size:12px;font-weight:500;color:var(--mut);margin-top:2px}
+.hbt{text-align:right;font-size:12.6px;color:var(--mut);margin-top:10px}.hbt b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}.hbar{height:34px!important;margin:4px 0 0!important}.hbar .in{position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;color:#fff;font-weight:800;font-size:13px;white-space:nowrap}.hbb{position:relative;height:22px}.hbb .lag{position:absolute;top:4px;font-size:13px;font-weight:800;color:var(--bad);white-space:nowrap}.hbb .tm{position:absolute}.hst{font-size:19px!important;margin:6px 0 10px!important}
+.hbar i{font-style:normal!important}.pcb{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:800;font-size:14px;font-style:normal;font-variant-numeric:tabular-nums;vertical-align:1px}.pcb.bad{background:#fbe0dc;color:#b3261e}.pcb.ok{background:#dcf0e3;color:#1b7a43}.pcb.dk{background:#ece6d8;color:var(--ink)}.hbar .in{font-size:14px!important;font-weight:800!important}
+.gl b.pcb,.gl .pcb{display:inline-block!important;font-size:14px!important;width:auto}
+.gl .glg b.dleft{font-size:34px!important;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.gl .du{font-size:16px;font-weight:700}
 .gl{padding:16px}.glt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.glh{margin:0;font-size:18px}.glr{font-size:13px;color:var(--mut);font-weight:700}
 .gst{margin:10px 0 6px;font-size:26px;font-weight:800;line-height:1.2}.gst small{display:block;font-size:12.6px;font-weight:500;color:var(--mut);margin-top:2px}
 .gst.gbad{color:var(--bad)}.gst.gok{color:var(--ok)}
