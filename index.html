@@ -848,7 +848,7 @@ async function pickFc(e){const f=e.target.files[0];if(!f)return;S.msg='讀取班
 function importSlot(k){
   const p=S.pend[k];if(!p||p.err||!p.lines.length)return;
   S.L=S.L.filter(r=>r[0]<p.min||r[0]>p.max);for(const r of p.lines)S.L.push(r);
-  S.sources.push({name:p.name,range:[p.min,p.max],n:p.lines.length,at:Date.now()});delete S.pend[k];S.msg='已匯入 '+p.name+'（'+n0(p.lines.length)+' 筆）。';save();render(true);
+  S.sources.push({name:p.name,range:[p.min,p.max],n:p.lines.length,at:Date.now()});delete S.pend[k];S.msg='已匯入 '+p.name+'（'+n0(p.lines.length)+' 筆）。'+(p.skipWh?'已排除其他倉庫 '+n0(p.skipWh)+' 筆，只計 SF。':'');save();render(true);
 }
 function nd(v){
   if(v instanceof Date)return ymd(new Date(v.getTime()+43200000));
@@ -865,10 +865,12 @@ async function parseFile(file){
   const miss=need.filter(n=>col(n)<0);if(miss.length)throw new Error('缺少欄位：'+miss.join('、'));
   const C={};need.forEach(n=>C[n]=col(n));
   for(const n of['系列','員工名稱']){const c=col(n);if(c>=0)C[n]=c}
+  const wh=col('倉庫代號');let skipWh=0;
   const lines=[];let min='9999',max='0000',amount=0;
   for(let i=hi+1;i<grid.length;i++){
     const r=grid[i];if(!r||r[C['交易日期']]==='')continue;
     const cat=String(r[C['大類']]).slice(0,2);
+    if(wh>=0&&String(r[wh]).trim()!=='SF'){skipWh++;continue}
     if(String(r[C['銷售類型']]).trim()!=='菸酒/國產'||!['07','08','09','10'].includes(cat))continue;
     const g=String(r[C['組別']]),sh=g.includes('(日)')||g.includes('（日）')?'日班':(g.includes('(夜)')||g.includes('（夜）')?'夜班':'');
     const d=nd(r[C['交易日期']]);if(!d||!sh)continue;
@@ -876,7 +878,7 @@ async function parseFile(file){
     lines.push([d,sh,String(r[C['POS機台單一鍵']]),String(r[C['大類']]),String(r[C['中類']]),String(r[C['品牌']]),String(r[C['品名']]),String(r[C['國別']]),Number(r[C['交易時段']])||0,q,a,l,String(r[C['銷售單號']]),C['系列']!==undefined&&r[C['系列']]!=null?String(r[C['系列']]).trim():'',(C['員工名稱']!==undefined&&r[C['員工名稱']]!=null?String(r[C['員工名稱']]).trim():'')]);
     if(d<min)min=d;if(d>max)max=d;amount+=a;
   }
-  return{name:file.name,total:grid.length-hi-1,lines,min,max,amount};
+  return{name:file.name,total:grid.length-hi-1,lines,min,max,amount,skipWh};
 }
 async function resetAll(){
   S.confirmReset=false;try{await idbDel('state')}catch(e){}
