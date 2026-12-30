@@ -804,8 +804,9 @@ let FL={tx:{},ord:{},fg:{}};
 const fltSave=()=>idbSet('flt',FL).catch(()=>{});
 function nfl(v){const t=String(v==null?'':v).replace(/\s/g,'').toUpperCase();const m=t.match(/^([A-Z0-9]{2})0*(\d+)$/);return m?m[1]+m[2]:t}
 async function parseTx(file){
-  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),g=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
-  const hi=g.findIndex(r=>r.includes('交易單號'));if(hi<0)throw new Error('找不到「交易單號」欄位，請確認是「各機台交易明細查詢」匯出檔');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});let g=null,hi=-1;
+  for(const nm of wb.SheetNames){const x=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:true});const k=x.findIndex(r=>r.includes('交易單號'));if(k<0)continue;if(!g){g=x;hi=k}else for(let i=k+1;i<x.length;i++)g.push(x[i])}
+  if(!g)throw new Error('找不到「交易單號」欄位，請確認是「各機台交易明細查詢」匯出檔');
   const H=g[hi],c=n=>H.indexOf(n);const need=['機台','交易單號','提貨日期','提貨班機','銷售總金額','交易品項'];
   for(const n of need)if(c(n)<0)throw new Error('缺少欄位：'+n);
   const tx={},ord={};let rows=0,nof=0;
@@ -848,7 +849,7 @@ async function pickFc(e){const f=e.target.files[0];if(!f)return;S.msg='讀取班
 function importSlot(k){
   const p=S.pend[k];if(!p||p.err||!p.lines.length)return;
   S.L=S.L.filter(r=>r[0]<p.min||r[0]>p.max);for(const r of p.lines)S.L.push(r);
-  S.sources.push({name:p.name,range:[p.min,p.max],n:p.lines.length,at:Date.now()});delete S.pend[k];S.msg='已匯入 '+p.name+'（'+n0(p.lines.length)+' 筆）。'+(p.skipWh?'已排除其他倉庫 '+n0(p.skipWh)+' 筆，只計 SF。':'');save();render(true);
+  S.sources.push({name:p.name,range:[p.min,p.max],n:p.lines.length,at:Date.now()});delete S.pend[k];S.msg='已匯入 '+p.name+'（'+n0(p.lines.length)+' 筆）。'+(p.skipWh?'已排除其他倉庫 '+n0(p.skipWh)+' 筆，只計 SF。':'')+(p.skipDup?'已去除重複 '+n0(p.skipDup)+' 筆。':'');save();render(true);
 }
 function nd(v){
   if(v instanceof Date)return ymd(new Date(v.getTime()+43200000));
@@ -856,21 +857,22 @@ function nd(v){
   const m=String(v).trim().match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);return m?m[1]+'-'+pad(m[2])+'-'+pad(m[3]):'';
 }
 async function parseFile(file){
-  const buf=await file.arrayBuffer(),wb=XLSX.read(buf,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
-  const grid=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
-  const hi=grid.findIndex(r=>r.includes('交易日期'));
-  if(hi<0)throw new Error('找不到「交易日期」欄位，請確認是 POS 銷售明細匯出檔');
+  const buf=await file.arrayBuffer(),wb=XLSX.read(buf,{type:'array'});
+  let grid=null,hi=-1;
+  for(const nm of wb.SheetNames){const g=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:true});const k=g.findIndex(r=>r.includes('交易日期'));if(k<0)continue;if(!grid){grid=g;hi=k}else for(let i=k+1;i<g.length;i++)grid.push(g[i])}
+  if(!grid)throw new Error('找不到「交易日期」欄位，請確認是 POS 銷售明細匯出檔');
   const head=grid[hi],col=n=>head.indexOf(n);
   const need=['交易日期','銷售單號','品名','銷售數量','銷售金額','售價','大類','中類','品牌','組別','POS機台單一鍵','交易時段','國別','銷售類型'];
   const miss=need.filter(n=>col(n)<0);if(miss.length)throw new Error('缺少欄位：'+miss.join('、'));
   const C={};need.forEach(n=>C[n]=col(n));
   for(const n of['系列','員工名稱']){const c=col(n);if(c>=0)C[n]=c}
-  const wh=col('倉庫代號');let skipWh=0;
+  const wh=col('倉庫代號'),pn=col('商品品號');let skipWh=0,skipDup=0;const seen=new Set();
   const lines=[];let min='9999',max='0000',amount=0;
   for(let i=hi+1;i<grid.length;i++){
     const r=grid[i];if(!r||r[C['交易日期']]==='')continue;
     const cat=String(r[C['大類']]).slice(0,2);
     if(wh>=0&&String(r[wh]).trim()!=='SF'){skipWh++;continue}
+    if(pn>=0){const dk=String(r[C['銷售單號']])+'|'+String(r[pn]);if(seen.has(dk)){skipDup++;continue}seen.add(dk)}
     if(String(r[C['銷售類型']]).trim()!=='菸酒/國產'||!['07','08','09','10'].includes(cat))continue;
     const g=String(r[C['組別']]),sh=g.includes('(日)')||g.includes('（日）')?'日班':(g.includes('(夜)')||g.includes('（夜）')?'夜班':'');
     const d=nd(r[C['交易日期']]);if(!d||!sh)continue;
@@ -878,7 +880,7 @@ async function parseFile(file){
     lines.push([d,sh,String(r[C['POS機台單一鍵']]),String(r[C['大類']]),String(r[C['中類']]),String(r[C['品牌']]),String(r[C['品名']]),String(r[C['國別']]),Number(r[C['交易時段']])||0,q,a,l,String(r[C['銷售單號']]),C['系列']!==undefined&&r[C['系列']]!=null?String(r[C['系列']]).trim():'',(C['員工名稱']!==undefined&&r[C['員工名稱']]!=null?String(r[C['員工名稱']]).trim():'')]);
     if(d<min)min=d;if(d>max)max=d;amount+=a;
   }
-  return{name:file.name,total:grid.length-hi-1,lines,min,max,amount,skipWh};
+  return{name:file.name,total:grid.length-hi-1,lines,min,max,amount,skipWh,skipDup};
 }
 async function resetAll(){
   S.confirmReset=false;try{await idbDel('state')}catch(e){}
@@ -1017,6 +1019,7 @@ function viewFlow(L,P){
     secN(1,'各時段分析（平均一天）','每個鐘點的實際數字；黃虛線為 15:00 日夜班分界',hourBars(),mseg,t2),
     secN(2,'每日（本月）',sel,t3),
     mainSec,
+    flowFour(ix,P,sel,H0,H1,off),
     adv].filter(Boolean);
 }
 
@@ -1045,6 +1048,29 @@ function mainFlow(ix,P){
     h('div',{class:'card pc'},h('b',null,'主場班機的起飛時段'),h('div',{class:'hint'},'每個鐘點平均有幾位旅客的班機從主場登機門起飛'),c1),
     h('div',{class:'card pc'},h('b',null,'每日：主場旅客 vs C 區全部'),h('div',{class:'hint'},'深色＝主場　淺色＝C 區全部班機預報'),c2),
     h('div',{class:'card pc'},h('b',null,'主場旅客最多的目的地'),h('ol',{class:'gls'},tdest.map(([k,v])=>h('li',{class:'gl'},h('div',{class:'gn'},k),h('div',{class:'gx'},h('b',null,n0(v/nD)),h('small',null,' 人／天'))))),tair?h('div',{class:'hint',style:'margin-top:6px'},'航空公司：'+tair[0]+' 占 '+Math.round(tair[1]/mp*100)+'%'):null));
+}
+
+/* ===== 人流 vs 業績：四種情況＋效果拆解 ===== */
+function flowFour(ix,P,sel,H0,H1,off){
+  const pair=S.ui.fourPair==='cur'?'cur':'wk',ok=pair==='cur'?'lm':'lw';
+  const seg=h('div',{class:'seg ns',role:'tablist'},[['wk','本週 vs 上週同期'],['cur','本月 vs 上月同期']].map(x=>h('button',{class:'segb',role:'tab','aria-selected':String(x[0]===pair),onclick:()=>{S.ui.fourPair=x[0];lsSet('ui',JSON.stringify(S.ui));render(true)}},x[1])));
+  const c=perFlow(ix,P[pair],H0,H1,off),o=perFlow(ix,P[ok],H0,H1,off);
+  const head=[h('i',null,NUM[4]+'、'),'人流 vs 業績：四種情況',h('span',{class:'tag'},sel)];
+  if(!(c.ok&&o.ok))return foldSec('flow:四種情況',true,head,[seg,h('div',{class:'card pc'},h('div',{class:'hint'},'這組比較需要兩個期間都有「機場旅客數」和銷售資料。'+(c.ok?'':'本期')+(!c.ok&&!o.ok?'、':'')+(o.ok?'':'對照期')+'還沒有旅客檔，到「後台 → 匯入機場旅客數」補上後才會顯示。'))]);
+  const pc=c.p/c.pDays,po=o.p/o.pDays,ac=c.pa/c.pDays,ao=o.pa/o.pDays;
+  const rc=c.pn/c.p,ro=o.pn/o.p,tc=c.pa/c.pn,to=o.pa/o.pn,pvc=ac/pc,pvo=ao/po;
+  const dPax=pc/po-1,dAmt=ac/ao-1;
+  const eP=(pc-po)*pvo,eR=(rc-ro)*to*pc,eT=rc*(tc-to)*pc,eA=ac-ao;
+  const q=dPax>=0?(dAmt>0.01?1:2):(dAmt>=-0.01?3:4);
+  const Q=[[1,'人流升、業績升','正常，維持做法','#e8f1ee'],[2,'人流升、業績沒跟上','重點檢討：成交率掉，還是客單價掉？','#f7e4df'],[3,'人流降、業績持平或升','產值提升，找出做對的事分享','#eceef9'],[4,'人流降、業績降','先確認是不是班機搬走，這部分不算銷售責任','#f1ede4']];
+  const box=Q.map(x=>h('div',{style:'border-radius:14px;padding:10px;background:'+x[3]+';'+(x[0]===q?'outline:3px solid #0d5c52;':'opacity:.55')},h('b',{style:'font-size:14px'},(x[0]===q?'👉 ':'')+x[1]),h('div',{style:'font-size:12.5px;margin-top:4px'},x[2])));
+  const fmtP=v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',cl=v=>v>=0?'up':'dn';
+  const row=(lab,v,note)=>h('tr',null,h('td',null,lab,note?h('small',null,'  '+note):null),h('td',null,h('b',{class:cl(v)},(v>=0?'+':'−')+n0(Math.abs(v)))));
+  const kv=(lab,x,y,f)=>h('tr',null,h('td',null,lab),h('td',null,f(y)),h('td',null,f(x)),h('td',null,h('b',{class:cl(x-y)},(x-y>=0?'▲':'▼')+(Math.abs(x/y-1)*100).toFixed(1)+'%')));
+  const tb=h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,'日均'),h('th',null,pair==='cur'?'上月同期':'上週同期'),h('th',null,pair==='cur'?'本月':'本週'),h('th',null,'變化'))),h('tbody',null,kv('旅客',pc,po,n0),kv('業績',ac,ao,n0),kv('成交率',rc,ro,v=>(v*100).toFixed(2)+'%'),kv('客單價',tc,to,n0),kv('購買值',pvc,pvo,v=>v.toFixed(1))));
+  const dec=h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,'日均業績變化拆解'),h('th',null,'元／日'))),h('tbody',null,row('人流效果',eP,'人變多或變少'),row('　成交率效果',eR,'買的人比例'),row('　客單價效果',eT,'每單買多少'),h('tr',null,h('td',null,h('b',null,'合計')),h('td',null,h('b',{class:cl(eA)},(eA>=0?'+':'−')+n0(Math.abs(eA)))))));
+  const worst=eR<eT?'成交率':'客單價',tip=q===2?h('div',{class:'hint',style:'margin-top:6px'},'人流增加但業績沒跟上，主要拖累來自「'+worst+'」。'):null;
+  return foldSec('flow:四種情況',true,head,[seg,h('div',{class:'card pc'},h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:8px'},box),h('div',{class:'hint',style:'margin-top:8px'},'旅客 '+fmtP(dPax)+'、業績 '+fmtP(dAmt)+'（日均）。業績變化＝「人流效果」＋「購買值效果（成交率 × 客單價）」。'),tip),h('div',{class:'card pc'},tb),h('div',{class:'card pc'},dec)]);
 }
 function flowAdvice(L,P,ix,off,pf,HF,hours){
   const out=[],fmt=(x,d=1)=>x==null||!isFinite(x)?'—':(x*100).toFixed(d)+'%',chg=(a,b)=>isFinite(ratio(a,b))?(ratio(a,b)>=0?'+':'')+(ratio(a,b)*100).toFixed(1)+'%':'—';
