@@ -1176,9 +1176,13 @@ function fltCtx(){
   let cur=all.filter(d=>d.slice(0,7)===mo),lm=all.filter(d=>d.slice(0,7)===pm),est=false;
   if(lm.length<7){est=true;const k=Math.floor(cur.length/2);lm=cur.slice(0,k);cur=cur.slice(cur.length-k)}
   return{cur,lm,est,lab:est?['後半','前半']:['本月','上月']}}
+let FLH={},FLS='早班';
+function buildFlh(){const m={};for(const d of Object.keys(FL.fg).sort()){const g=FL.fg[d];for(const f in g)m[f]=g[f][3]}return m}
+const fltOk=f=>{if(FLS==='全部')return true;const h=FLH[f];if(h==null)return false;return FLS==='早班'?h<16:h>=16};
+const hhmm=f=>{const h=FLH[f];if(h==null)return '';const m=Math.round(h*12)*5;return ' '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function fltAgg(ds){
   const M=new Map();let tot=0,cnt=0;
-  for(const d of ds){const t=FL.tx[d]||{};for(const f in t){if(!/\d/.test(f))continue;const e=t[f],g=(FL.fg[d]||{})[f]||null;
+  for(const d of ds){const t=FL.tx[d]||{};for(const f in t){if(!/\d/.test(f)||!fltOk(f))continue;const e=t[f],g=(FL.fg[d]||{})[f]||null;
     let r=M.get(f);if(!r){r={f,a:0,n:0,q:0,dest:'',gates:{}};M.set(f,r)}
     r.a+=e[1];r.n+=e[0];r.q+=e[2];tot+=e[1];cnt+=e[0];
     if(g){r.dest=r.dest||g[2];r.gates[g[0]]=(r.gates[g[0]]||0)+e[1]+1}}}
@@ -1193,6 +1197,7 @@ function topProds(flights,ds){
   const out={};for(const f in res)out[f]=[...res[f].entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
   out.__hit=hit;return out}
 function viewFlt(L,P){
+  FLH=buildFlh();FLS=S.ui.fltShift||'早班';
   const C=fltCtx(),mg=mainGates();
   if(!C)return[h('div',{class:'card pc'},h('b',null,'還沒有班機資料'),h('div',{class:'hint',style:'margin-top:6px'},'到「後台」匯入「機台交易明細」（含提貨班機）；要看登機門和主場，再匯入「出境班機預報」。'))];
   const A=fltAgg(C.cur),B=fltAgg(C.lm),dn=Math.max(1,A.days),dl=Math.max(1,B.days),fmt=n0;
@@ -1203,19 +1208,19 @@ function viewFlt(L,P){
   const dv=[...dif.values()],nw=dv.filter(r=>r.o===0&&r.c>0).sort((a,b)=>b.c-a.c).slice(0,3),gone=dv.filter(r=>r.c===0&&r.o>0).sort((a,b)=>b.o-a.o).slice(0,3),gro=dv.filter(r=>r.o>0&&r.d>0).sort((a,b)=>b.d-a.d).slice(0,3),dec=dv.filter(r=>r.c>0&&r.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
   const sgn=v=>(v>=0?'+':'')+fmt(v);
   const det=(r)=>{const a=A.M.get(r.f),b=B.M.get(r.f),row=(lab,x,days)=>h('div',{style:'display:flex;justify-content:space-between;font-size:13px'},h('span',null,lab),h('span',null,x?fmt(x.a)+' 元・'+x.n+' 筆・客單價 '+fmt(x.a/x.n)+'・日均 '+fmt(x.a/days):'沒有銷售')) ;return h('div',{class:'card pc',style:'margin:6px 0;background:#f6f1e6'},row(C.lab[0],a,dn),row(C.lab[1],b,dl))};
-  const grp=(t,arr,key)=>h('div',{style:'margin-top:10px'},h('b',null,t),arr.length?h('ol',{class:'gls'},arr.map(r=>{const box=h('div',{hidden:true});const li=h('li',{class:'gl',style:'cursor:pointer'},h('div',{class:'gn'},r.f,h('small',null,'  '+(r.dest||'')),),h('div',{class:'gx'},'日均 '+fmt(r.o)+' → '+fmt(r.c)+'　',h('b',{class:r.d>=0?'up':'dn'},sgn(r.d))),box);
+  const grp=(t,arr,key)=>h('div',{style:'margin-top:10px'},h('b',null,t),arr.length?h('ol',{class:'gls'},arr.map(r=>{const box=h('div',{hidden:true});const li=h('li',{class:'gl',style:'cursor:pointer'},h('div',{class:'gn'},r.f,h('small',null,'  '+(r.dest||'')+hhmm(r.f)),),h('div',{class:'gx'},'日均 '+fmt(r.o)+' → '+fmt(r.c)+'　',h('b',{class:r.d>=0?'up':'dn'},sgn(r.d))),box);
     li.addEventListener('click',()=>{if(box.hidden){box.replaceChildren(det(r));box.hidden=false}else box.hidden=true});return li})):h('div',{class:'hint'},'沒有'));
   const best=top[0];
   const sum1=h('div',{class:'card pc',style:'border-left:4px solid #c9a038'},h('b',null,'一句話結論'),h('div',{style:'margin-top:4px'},fmt(A.tot)+' 元、'+A.cnt+' 筆（'+md(C.cur[0])+'–'+md(C.cur[C.cur.length-1])+'）；賣最好的是 ',h('b',null,best.f),best.dest?'（'+best.dest+'）':'',' '+fmt(best.a)+' 元，前 10 名班機占整體 '+(top.reduce((x,r)=>x+r.a,0)/A.tot*100).toFixed(0)+'%。'+(C.est?'（上月交易明細還沒匯入，暫用本月前後半比較。）':'')));
   const hit=tp.__hit;
-  const rows=top.map(r=>h('tr',null,h('td',null,h('b',null,r.f),h('br'),h('small',null,(r.dest||'—')+(r.gate?'・'+r.gate:''))),h('td',null,fmt(r.a)),h('td',null,String(r.n)),h('td',null,fmt(r.a/r.n))));
+  const rows=top.map(r=>h('tr',null,h('td',null,h('b',null,r.f),h('br'),h('small',null,(r.dest||'—')+(r.gate?'・'+r.gate:'')+hhmm(r.f))),h('td',null,fmt(r.a)),h('td',null,String(r.n)),h('td',null,fmt(r.a/r.n))));
   const prow=top.map(r=>{const p=tp[r.f]||[];return h('tr',{class:'ph'},h('td',{colspan:4,style:'text-align:left;border-top:0;padding-top:0'},'前3名商品：'+(p.length?p.map(x=>x[0]+' '+fmt(x[1])).join('、'):(hit?'—':'匯入該月商品明細後顯示'))))});
   const trs=[];top.forEach((r,i)=>{trs.push(rows[i]);trs.push(prow[i])});
   const t10=h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,'班機'),h('th',null,'業績'),h('th',null,'筆數'),h('th',null,'客單價'))),h('tbody',null,trs));
   /* 發現／行動 */
   const zs={};for(const r of list){const z=zoneOf(r.gate)||'?';zs[z]=(zs[z]||0)+r.a}
   const isM=g=>mg.includes(g);let mS=0;for(const r of list)if(isM(r.gate))mS+=r.a;
-  let paxM=0,paxA=0,paxC=0;for(const d of C.cur){const g=FL.fg[d]||{};for(const f in g){paxA+=g[f][1];if(zoneOf(g[f][0])==='C')paxC+=g[f][1];if(isM(g[f][0]))paxM+=g[f][1]}}
+  let paxM=0,paxA=0,paxC=0;for(const d of C.cur){const g=FL.fg[d]||{};for(const f in g){if(!fltOk(f))continue;paxA+=g[f][1];if(zoneOf(g[f][0])==='C')paxC+=g[f][1];if(isM(g[f][0]))paxM+=g[f][1]}}
   const sumG=list.filter(r=>r.gate).reduce((x,r)=>x+r.a,0)||1;const f1=[];if(hasG&&zs.C)f1.push('C 區班機帶來 '+(zs.C/sumG*100).toFixed(0)+'% 業績。');
   if(hasG&&paxM)f1.push('主場 '+mg.join('／')+' 占全航廈預報旅客 '+(paxM/paxA*100).toFixed(0)+'%'+(paxC?'（占 C 區 '+(paxM/paxC*100).toFixed(0)+'%）':'')+'，業績占 '+(mS/sumG*100).toFixed(0)+'%。');
   const hi=list.filter(r=>r.n>=30).sort((a,b)=>b.a/b.n-a.a/a.n).slice(0,3);
@@ -1234,23 +1239,29 @@ function viewFlt(L,P){
   if(!hasFgLm){const k=Math.floor(C.cur.length/2);G={cur:C.cur.slice(C.cur.length-k),lm:C.cur.slice(0,k),est:true,lab:['後半','前半']};A2=fltAgg(G.cur);B2=fltAgg(G.lm);dn2=Math.max(1,A2.days);dl2=Math.max(1,B2.days)}
   if(!hasG){s3=foldSec('flt:班機轉移與主場',false,[h('i',null,NUM[2]+'、'),'班機轉移與主場'],[h('div',{class:'card pc'},'還沒有登機門資料。到「後台」匯入「出境班機預報」後才會顯示。')])}
   else{s3=((C,A,B,dn,dl)=>{
-    let zdays=0;const zf={};for(const d of C.cur){const g=FL.fg[d]||{};if(Object.keys(g).length)zdays++;for(const f in g){const z=zoneOf(g[f][0]);zf[z]=(zf[z]||0)+1}}
+    let zdays=0;const zf={};for(const d of C.cur){const g=FL.fg[d]||{};if(Object.keys(g).length)zdays++;for(const f in g){if(!fltOk(f))continue;const z=zoneOf(g[f][0]);zf[z]=(zf[z]||0)+1}}
     const zl={};for(const r of B.M.values()){const z=zoneOf(gateMode(C.lm,r.f)||r.gate);zl[z]=(zl[z]||0)+r.a}
     const zr=['A','B','C','D'].map(z=>{const c=(zs[z]||0)/dn,o=(zl[z]||0)/dl,d=c-o;return h('tr',null,h('td',null,h('b',null,z+'區')),h('td',null,(((zf[z]||0)/Math.max(1,zdays))).toFixed(1)),h('td',null,fmt(c)),h('td',null,h('b',{class:d>=0?'up':'dn'},sgn(d))),h('td',null,(((zs[z]||0)/sumG*100)).toFixed(1)+'%'))});
     const zt=h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,'區'),h('th',null,'班次/日'),h('th',null,'日均業績'),h('th',null,C.lab[0]+'比'+C.lab[1]),h('th',null,'占比'))),h('tbody',null,zr));
-    const fls=new Set([...Object.values(FL.fg).flatMap(x=>Object.keys(x))]);
-    const mvs=[];for(const f of fls){const g1=gateMode(C.lm,f),g2=gateMode(C.cur,f);if(!g1||!g2||g1===g2)continue;if(isM(g1)===isM(g2))continue;
+    const fls=new Set([...Object.values(FL.fg).flatMap(x=>Object.keys(x))].filter(fltOk));
+    const mvs=[];for(const f of fls){
+      const dd=(ds)=>{let n=0,m=0;for(const d of ds){const g=(FL.fg[d]||{})[f];if(g){n++;if(isM(g[0]))m++}}return[n,m]};
+      const [n1,m1]=dd(C.lm),[n2,m2]=dd(C.cur);if(n1<3||n2<3)continue;
+      const p1=m1/n1,p2=m2/n2;if(Math.abs(p2-p1)<0.3)continue;
+      const g1=gateMode(C.lm,f),g2=gateMode(C.cur,f);
       const so=(B.M.get(f)||{a:0}).a/dl,sn=(A.M.get(f)||{a:0}).a/dn,fo=(FL.fg[C.lm.find(d=>(FL.fg[d]||{})[f])]||{})[f]||(FL.fg[C.cur.find(d=>(FL.fg[d]||{})[f])]||{})[f]||[];
-      mvs.push({f,g1,g2,so,sn,dest:fo[2]||''})}
-    const mi=mvs.filter(x=>isM(x.g2)).sort((a,b)=>b.sn-a.sn),mo=mvs.filter(x=>isM(x.g1)).sort((a,b)=>b.so-a.so);
-    const mt=(arr,k)=>arr.length?h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,'班機'),h('th',null,'舊→新門'),h('th',null,'日均業績'))),h('tbody',null,arr.slice(0,12).map(x=>h('tr',null,h('td',null,h('b',null,x.f),h('br'),h('small',null,x.dest||'—')),h('td',null,x.g1+'→',h('b',null,x.g2)),h('td',null,fmt(x.so)+'→'+fmt(x.sn)))))):h('div',{class:'hint'},'沒有');
+      mvs.push({f,g1,g2,n1,m1,n2,m2,p1,p2,so,sn,dest:fo[2]||''})}
+    const mi=mvs.filter(x=>x.p2>x.p1).sort((a,b)=>b.sn-a.sn),mo=mvs.filter(x=>x.p2<x.p1).sort((a,b)=>b.so-a.so);
+    const mt=(arr,k)=>arr.length?h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,'班機'),h('th',null,'在主場天數'),h('th',null,'日均業績'))),h('tbody',null,arr.slice(0,12).map(x=>h('tr',null,h('td',null,h('b',null,x.f),h('br'),h('small',null,(x.dest||'—')+hhmm(x.f))),h('td',null,h('b',null,x.m1+'/'+x.n1+' → '+x.m2+'/'+x.n2),h('br'),h('small',null,'常用門 '+x.g1+'→'+x.g2)),h('td',null,fmt(x.so)+'→'+fmt(x.sn)))))):h('div',{class:'hint'},'沒有');
     const loss=mo.reduce((x,r)=>x+r.so,0),gain=mi.reduce((x,r)=>x+r.sn,0);
     const nonA=A.tot-mS;
     const pillW=(t,v,c,u)=>h('div',{style:'flex:1;background:#f3eee3;border-radius:12px;padding:8px;text-align:center'},h('small',null,t),h('div',{style:'font-size:18px;font-weight:700',class:c},v),h('small',null,u));
     const mv=h('table',{class:'ft'},h('thead',null,h('tr',null,h('th',null,''),h('th',null,'預報人數'),h('th',null,'業績'),h('th',null,'購買值'))),h('tbody',null,h('tr',null,h('td',null,h('b',null,'主場 '+mg.join('/'))),h('td',null,fmt(paxM)),h('td',null,fmt(mS)),h('td',null,h('b',{class:'up'},paxM?(mS/paxM).toFixed(1):'—'))),h('tr',null,h('td',null,'非主場'),h('td',null,fmt(paxA-paxM)),h('td',null,fmt(nonA)),h('td',null,(paxA-paxM)?(nonA/(paxA-paxM)).toFixed(1):'—'))));
     const lead=h('div',{class:'card pc',style:'border-left:4px solid #c9a038'},h('b',null,'一句話結論'),h('div',{style:'margin-top:4px'},'主場占全航廈預報旅客 '+(paxA?(paxM/paxA*100).toFixed(0):0)+'%，業績占 '+(mS/sumG*100).toFixed(0)+'%；搬出主場的班機（搬走前日均）合計 '+fmt(loss)+' 元，搬進主場的班機日均 '+fmt(gain)+' 元。'+(C.est?'（用本月前後半比較）':'')));
     return foldSec('flt:班機轉移與主場',false,[h('i',null,NUM[2]+'、'),'班機轉移與主場',h('span',{class:'tag'},'主場 '+mg.join('、'))],[lead,h('div',{class:'card pc'},h('b',null,'依登機區'),zt),h('div',{class:'card pc'},h('b',null,'班機轉移清單'),(!C.est&&!C.lm.some(d=>FL.fg[d]&&Object.keys(FL.fg[d]).length))?h('div',{class:'hint',style:'color:var(--bad)'},'上月（'+md(C.lm[0])+'–'+md(C.lm[C.lm.length-1])+'）沒有班機預報，無法判斷哪些班機搬進搬出主場。到「後台」匯入上月的出境班機預報後才會顯示。'):null,h('div',{style:'margin-top:6px'},h('b',null,'搬進主場（'+mi.length+'）'),mt(mi)),h('div',{style:'margin-top:10px'},h('b',null,'搬出主場（'+mo.length+'）'),mt(mo))),h('div',{class:'card pc'},h('b',null,'搬區影響額（估）'),h('div',{style:'display:flex;gap:8px;margin-top:6px'},pillW('搬走的班機（搬走前日均）','-'+fmt(loss),'dn','元／日'),pillW('搬進的班機（搬進後日均）','+'+fmt(gain),'up','元／日'))),h('div',{class:'card pc'},h('b',null,'主場 vs 非主場'),mv)]);})(G,A2,B2,dn2,dl2)}
-  return[s1,s2,s3]}
+  const unk=(()=>{const q=new Set();for(const d of [...C.cur,...C.lm])for(const f in (FL.tx[d]||{}))if(/\d/.test(f)&&FLH[f]==null)q.add(f);return q.size})();
+  const selCard=h('div',{class:'card pc'},h('div',{class:'seg ns',role:'tablist'},[['早班','早班班機'],['晚班','晚班班機'],['全部','全部']].map(x=>h('button',{class:'segb',role:'tab','aria-selected':String(x[0]===FLS),onclick:()=>{S.ui.fltShift=x[0];lsSet('ui',JSON.stringify(S.ui));render(true)}},x[1]))),h('div',{class:'hint',style:'margin-top:8px'},'依起飛時間分：16:00 前起飛＝早班班機，16:00 後起飛＝晚班班機（旅客多在起飛前 1–2 小時購買）。'+(unk&&FLS!=='全部'?'另有 '+unk+' 個班機沒有起飛時間（只在 11 月飛過），只在「全部」顯示。':'')));
+  return[selCard,s1,s2,s3]}
 const VIEWS={home:viewHome,shift:viewShift,item:viewItem,time:viewTime,flow:viewFlow,flt:viewFlt,admin:viewAdmin};
 function go(t){S.tab=t;lsSet('tab',t);render();$('#main').scrollTop=0}
 function render(keep){
