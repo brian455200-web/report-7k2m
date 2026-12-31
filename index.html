@@ -254,7 +254,7 @@ function pill(v,ref,tol,sm){const c=!isFinite(v)?'warn':v>=ref?'ok':v>=ref*tol?'
 
 /* ---------- 狀態與儲存 ---------- */
 const TABS=[['home','總覽','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],['shift','班別','M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2'],['item','商品','M6 20V10M12 20V4M18 20v-7'],['time','時段','M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2'],['flow','人流','M3 17l5-6 4 3 5-8 4 5M3 21h18'],['flt','班機','M3 11l18-7-6 16-3-7zM12 13l9-9'],['admin','後台','M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 100 4 2 2 0 000-4zM8 15a2 2 0 100 4 2 2 0 000-4z']];
-const TITLES={home:['SF C4店 業績總覽',''],shift:['班別業績','選日班或夜班，看目標、同期比較、大類與 TOP5'],item:['商品排行','大類、中類、系列、品牌、商品排行，可逐層往下看'],time:['時段與旅客','每日走勢、各時段占比與旅客國別'],flt:['班機分析','班機業績追蹤、班機轉移與主場'],flow:['人流分析','C 區旅客（出境＋過境）× 業績，只看 SF 日班與夜班'],admin:['後台管理','匯入銷售明細、設定每月目標']};
+const TITLES={home:['SF C4店 業績總覽',''],shift:['班別業績','選日班或夜班，看目標、同期比較、大類與 TOP5'],item:['商品排行','大類、中類、品牌、商品排行，可逐層往下看'],time:['時段與旅客','每日走勢、各時段占比與旅客國別'],flt:['班機分析','班機業績追蹤、班機轉移與主場'],flow:['人流分析','C 區旅客（出境＋過境）× 業績，只看 SF 日班與夜班'],admin:['後台管理','匯入銷售明細、設定每月目標']};
 const S={tab:'home',L:[],sources:[],settings:null,ui:{dim:'c',metric:'a',shift:''},persist:true,pending:[],pend:{},msg:''};
 const defTargets=()=>({'2026-11':{total:20500000,c:{'07':800000,'08':7380000,'09':12320000,'10':0}},'2026-12':{'日班':12200000}});
 function tgSeed2(st){if(!st)return;st.targets=st.targets||{};if(!st.tgSeed2){st.tgSeed2=1;const o=st.targets['2026-12']=st.targets['2026-12']||{};if(!o['日班'])o['日班']=12200000}}
@@ -666,15 +666,16 @@ function viewShift(L,P){
     h('div',{class:'note'},'去年同期取自「綜合一組」的檔案，已排除 Hello Kitty 與 10 國內食品。若當時其他組別也賣菸酒，不在檔案內，去年同期會偏低。')];
 }
 function viewItem0(L,P){
-  const DIMS=[['c','大類'],['m','中類'],['s','系列'],['b','品牌'],['p','商品']];
+  const DIMS=[['c','大類'],['m','中類'],['b','品牌'],['p','商品']];
   if(!DIMS.some(x=>x[0]===S.ui.dim))S.ui.dim='c';
+  S.ui.fs='';
   const U=S.ui,NS='(無系列)',keyOf={p:r=>r[I.p],b:r=>r[I.b],m:r=>r[I.m],c:r=>r[I.c],s:r=>r[I.s]||NS}[U.dim],names=Object.fromEntries(DIMS);
   const save=()=>{lsSet('ui',JSON.stringify(U));render(true)};
   const row=(lab,grp,opts)=>h('div',{class:'ctl'},h('span',null,lab),h('div',{class:'seg ns',role:'tablist','aria-label':lab},opts.map(([val,t])=>h('button',{class:'segb',role:'tab','aria-selected':String(U[grp]===val),onclick:()=>{U[grp]=val;save()}},t))));
   const sf=U.shift?r=>r[I.sh]===U.shift:null;
   const f0=r=>(!U.fc||r[I.c]===U.fc)&&(!U.fm||r[I.m]===U.fm)&&(!U.fs||(r[I.s]||NS)===U.fs)&&(!sf||sf(r));
   const drill=!!(U.fc||U.fm||U.fs);
-  const pick=U.dim==='c'?(k=>{U.fc=k;U.fm='';U.fs='';U.dim='m';save()}):U.dim==='m'?(k=>{U.fm=k;U.fs='';U.dim='s';save()}):U.dim==='s'?(k=>{U.fs=k;U.dim='p';save()}):null;
+  const pick=U.dim==='c'?(k=>{U.fc=k;U.fm='';U.fs='';U.dim='m';save()}):U.dim==='m'?(k=>{U.fm=k;U.fs='';U.dim='p';save()}):U.dim==='s'?(k=>{U.fs=k;U.dim='p';save()}):null;
   const crumbs=[['fc','大類',U.fc],['fm','中類',U.fm],['fs','系列',U.fs]].filter(x=>x[2]).map(([k,l,v],i,arr)=>h('button',{class:'chip',onclick:()=>{for(const kk of ['fc','fm','fs']){if(kk===k||['fc','fm','fs'].indexOf(kk)>['fc','fm','fs'].indexOf(k))U[kk]=''}save()}},l+'：'+(k==='fc'?v.slice(2).trim()||v:v)+' ✕'));
   const cats=[...new Set(L.filter(r=>r[0]>=P.cur[0]&&r[0]<=P.cur[1]&&(!sf||sf(r))).map(r=>r[I.c]))].sort((x,y)=>(x.startsWith('07')-y.startsWith('07'))||(x<y?-1:1));
   const seriesNote=U.dim==='s'?h('div',{class:'note'},'系列欄位要重新匯入該月 Excel 才會有；還沒重新匯入的月份會顯示成「'+NS+'」，所以「比上月、比去年」要等上月、去年也重新匯入才準。'):null;
@@ -685,7 +686,7 @@ function viewItem0(L,P){
         row('排行對象','dim',DIMS),
         row('排序依據','metric',[['a','金額'],['q','數量']]),
         row('班別','shift',[['','全部'],['日班','日班'],['夜班','夜班']]),
-        h('div',{class:'hint'},'點表格裡的名稱，可以往下一層看：大類 → 中類 → 系列 → 商品。'),
+        h('div',{class:'hint'},'點表格裡的名稱，可以往下一層看：大類 → 中類 → 商品。'),
         crumbs.length?h('div',{class:'row'},crumbs):null,
         h('div',{class:'hint'},'目前：'+names[U.dim]+'・依'+(U.metric==='q'?'數量':'金額')+'・'+(U.shift||'全部班別'))),
       seriesNote,
